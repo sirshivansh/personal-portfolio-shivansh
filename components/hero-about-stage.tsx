@@ -9,9 +9,10 @@ import { TOTAL_FRAMES, getFrameUrl } from '@/lib/frame-manifest';
 import { useFramePreloader } from '@/hooks/useFramePreloader';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
-function drawAppleStageFrame(
+function drawAdaptiveFrame(
   canvas: HTMLCanvasElement,
-  img: HTMLImageElement
+  img: HTMLImageElement,
+  fitMode: 'fill-height' | 'contain-bottom'
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -37,16 +38,24 @@ function drawAppleStageFrame(
   const imgW = img.naturalWidth;
   const imgH = img.naturalHeight;
   const imgRatio = imgW / imgH;
-  const boxRatio = rect.width / rect.height;
 
-  let renderW = rect.width;
-  let renderH = rect.height;
-  if (imgRatio > boxRatio) {
-    renderW = rect.width;
-    renderH = renderW / imgRatio;
-  } else {
+  let renderW: number;
+  let renderH: number;
+
+  if (fitMode === 'fill-height') {
+    // Always fill the full available viewport height between navbar & bottom
+    // so there is ZERO empty vertical gap on 1080p, 1440p, laptops, or ultrawides.
     renderH = rect.height;
     renderW = renderH * imgRatio;
+  } else {
+    const boxRatio = rect.width / rect.height;
+    if (imgRatio > boxRatio) {
+      renderW = rect.width;
+      renderH = renderW / imgRatio;
+    } else {
+      renderH = rect.height;
+      renderW = renderH * imgRatio;
+    }
   }
 
   const offsetX = (rect.width - renderW) / 2;
@@ -105,10 +114,10 @@ export function HeroAboutStage() {
       const frameIdx = Math.round(p * (TOTAL_FRAMES - 1));
       const img = getBestFrame(frameIdx);
       if (desktopCanvasRef.current && img) {
-        drawAppleStageFrame(desktopCanvasRef.current, img);
+        drawAdaptiveFrame(desktopCanvasRef.current, img, 'fill-height');
       }
       if (mobileCanvasRef.current && img) {
-        drawAppleStageFrame(mobileCanvasRef.current, img);
+        drawAdaptiveFrame(mobileCanvasRef.current, img, 'contain-bottom');
       }
 
       const b1 = 1 - smoothstep(0.18, 0.34, p);
@@ -161,25 +170,25 @@ export function HeroAboutStage() {
     if (!firstFrameReady || reducedMotion) return;
     const f0 = getBestFrame(0);
     if (!f0) return;
-    if (desktopCanvasRef.current) drawAppleStageFrame(desktopCanvasRef.current, f0);
-    if (mobileCanvasRef.current) drawAppleStageFrame(mobileCanvasRef.current, f0);
+    if (desktopCanvasRef.current) drawAdaptiveFrame(desktopCanvasRef.current, f0, 'fill-height');
+    if (mobileCanvasRef.current) drawAdaptiveFrame(mobileCanvasRef.current, f0, 'contain-bottom');
   }, [firstFrameReady, reducedMotion, getBestFrame]);
 
   const frameZeroUrl = getFrameUrl(0);
 
   return (
     <div id="home" className="relative w-full bg-white dark:bg-black">
-      {/* Desktop: Single unified Apple keynote scroll stage */}
+      {/* Desktop: Adaptive full-height Apple keynote scroll stage */}
       <div
         ref={stageRef}
         className={`hidden lg:block relative w-full ${
-          reducedMotion ? 'h-auto' : 'h-[310vh]'
+          reducedMotion ? 'h-auto' : 'h-[300svh]'
         }`}
       >
         {!reducedMotion && (
           <div
             id="about"
-            className="pointer-events-none absolute top-[112vh] left-0 h-px w-px"
+            className="pointer-events-none absolute top-[108svh] left-0 h-px w-px"
             aria-hidden="true"
           />
         )}
@@ -187,20 +196,21 @@ export function HeroAboutStage() {
         <div
           className={`${
             reducedMotion
-              ? 'relative min-h-screen pt-16'
-              : 'sticky top-0 h-screen overflow-hidden pt-16'
+              ? 'relative h-[100svh] min-h-[640px]'
+              : 'sticky top-0 h-[100svh] min-h-[600px] overflow-hidden'
           } w-full bg-white dark:bg-black`}
         >
-          {/* Centered Seamless Portrait */}
+          {/* Full-Height Adaptive Portrait Layer — ZERO top gap on any monitor */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-[76px] bottom-0 z-10 flex items-end justify-center"
+            className="pointer-events-none absolute inset-x-0 top-16 bottom-0 z-10 flex items-end justify-center overflow-hidden"
             aria-hidden="true"
           >
-            <div className="relative h-full w-full max-w-[1160px] mx-auto overflow-hidden">
+            {/* Exact 16:9 height-matched box so dissolve mask hugs the ACTUAL image borders */}
+            <div className="relative h-full aspect-[16/9] max-w-none shrink-0 overflow-hidden">
               <img
                 src={frameZeroUrl}
                 alt=""
-                className="w-full h-full object-contain object-bottom brightness-[1.06] contrast-[1.04] dark:brightness-[0.98] dark:contrast-[1.08]"
+                className="w-full h-full object-cover object-bottom brightness-[1.06] contrast-[1.04] dark:brightness-[0.98] dark:contrast-[1.08]"
                 style={{ opacity: reducedMotion || !firstFrameReady ? 1 : 0 }}
               />
               {!reducedMotion && (
@@ -222,21 +232,21 @@ export function HeroAboutStage() {
               activeBeat === 1 ? 'pointer-events-auto' : 'pointer-events-none'
             }`}
           >
-            <div className="w-full max-w-[1440px] mx-auto px-8 xl:px-14 flex items-center justify-between gap-8">
-              <div className="w-[310px] xl:w-[370px] space-y-5">
+            <div className="w-full max-w-[1440px] mx-auto px-8 xl:px-14 flex items-center justify-between gap-6">
+              <div className="w-[260px] xl:w-[340px] space-y-5">
                 <p className="text-[13px] font-medium tracking-[-0.01em] text-[#0071E3] dark:text-[#2997FF]">
                   {siteConfig.status}
                 </p>
 
-                <h1 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-[clamp(2.7rem,4.1vw,4.1rem)] leading-[1.02] tracking-[-0.04em] text-balance">
+                <h1 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-[clamp(2.4rem,4vw,4rem)] leading-[1.02] tracking-[-0.04em] text-balance">
                   Shivansh Mishra.
                 </h1>
 
-                <p className="text-[15px] font-medium text-[#6E6E73] dark:text-[#98989D] leading-snug tracking-[-0.01em]">
+                <p className="text-sm xl:text-[15px] font-medium text-[#6E6E73] dark:text-[#98989D] leading-snug tracking-[-0.01em]">
                   {siteConfig.role}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2">
+                <div className="flex flex-wrap items-center gap-2.5 pt-2">
                   <a
                     href="#projects"
                     className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1D1D1F] dark:bg-[#F5F5F7] hover:bg-black dark:hover:bg-white text-white dark:text-[#1D1D1F] text-xs font-semibold transition-colors whitespace-nowrap"
@@ -254,8 +264,8 @@ export function HeroAboutStage() {
                 </div>
               </div>
 
-              <div className="w-[270px] xl:w-[330px] space-y-6">
-                <p className="text-[14.5px] text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 leading-[1.6] tracking-[-0.005em]">
+              <div className="w-[240px] xl:w-[310px] space-y-5">
+                <p className="text-[13.5px] xl:text-[14.5px] text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 leading-[1.6] tracking-[-0.005em]">
                   {siteConfig.pitch}
                 </p>
 
@@ -304,26 +314,26 @@ export function HeroAboutStage() {
                 activeBeat === 2 ? 'pointer-events-auto' : 'pointer-events-none'
               }`}
             >
-              <div className="w-full max-w-[1440px] mx-auto px-8 xl:px-14 flex items-center justify-between gap-8">
-                <div className="w-[310px] xl:w-[360px] space-y-4">
+              <div className="w-full max-w-[1440px] mx-auto px-8 xl:px-14 flex items-center justify-between gap-6">
+                <div className="w-[260px] xl:w-[340px] space-y-4">
                   <p className="text-[13px] font-medium tracking-[-0.01em] text-[#0071E3] dark:text-[#2997FF]">
                     {aboutContent.kicker}
                   </p>
-                  <h2 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-[clamp(2rem,3vw,2.75rem)] leading-[1.06] tracking-[-0.035em] text-balance">
+                  <h2 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-[clamp(1.85rem,3vw,2.65rem)] leading-[1.06] tracking-[-0.035em] text-balance">
                     Systems thinking meets execution.
                   </h2>
-                  <p className="text-[14px] text-[#6E6E73] dark:text-[#98989D] leading-[1.6]">
+                  <p className="text-[13px] xl:text-[14px] text-[#6E6E73] dark:text-[#98989D] leading-[1.6]">
                     {aboutContent.paragraphs[0]}
                   </p>
                 </div>
 
-                <div className="w-[290px] xl:w-[340px] divide-y divide-black/[0.08] dark:divide-white/[0.12]">
+                <div className="w-[250px] xl:w-[320px] divide-y divide-black/[0.08] dark:divide-white/[0.12]">
                   {aboutContent.pillars.map((pillar) => (
-                    <div key={pillar.id} className="py-4 first:pt-0 last:pb-0 space-y-1">
-                      <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <div key={pillar.id} className="py-3.5 first:pt-0 last:pb-0 space-y-1">
+                      <h3 className="text-[13.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {pillar.title}
                       </h3>
-                      <p className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+                      <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
                         {pillar.detail}
                       </p>
                     </div>
@@ -342,11 +352,11 @@ export function HeroAboutStage() {
                 activeBeat === 3 ? 'pointer-events-auto' : 'pointer-events-none'
               }`}
             >
-              <div className="w-full max-w-[1440px] mx-auto px-8 xl:px-14 flex items-center justify-between gap-8">
-                <div className="w-[280px] xl:w-[320px] space-y-10">
+              <div className="w-full max-w-[1440px] mx-auto px-8 xl:px-14 flex items-center justify-between gap-6">
+                <div className="w-[250px] xl:w-[300px] space-y-10">
                   {heroProof.slice(0, 2).map((stat) => (
                     <div key={stat.label} className="space-y-1">
-                      <div className="font-semibold text-4xl xl:text-5xl tracking-[-0.04em] text-[#1D1D1F] dark:text-white tabular-nums">
+                      <div className="font-semibold text-3xl xl:text-5xl tracking-[-0.04em] text-[#1D1D1F] dark:text-white tabular-nums">
                         {stat.value}
                       </div>
                       <div className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
@@ -356,10 +366,10 @@ export function HeroAboutStage() {
                   ))}
                 </div>
 
-                <div className="w-[280px] xl:w-[320px] space-y-10 text-right">
+                <div className="w-[250px] xl:w-[300px] space-y-10 text-right">
                   {heroProof.slice(2, 4).map((stat) => (
                     <div key={stat.label} className="space-y-1">
-                      <div className="font-semibold text-4xl xl:text-5xl tracking-[-0.04em] text-[#1D1D1F] dark:text-white tabular-nums">
+                      <div className="font-semibold text-3xl xl:text-5xl tracking-[-0.04em] text-[#1D1D1F] dark:text-white tabular-nums">
                         {stat.value}
                       </div>
                       <div className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
@@ -424,26 +434,27 @@ export function HeroAboutStage() {
         )}
       </div>
 
-      {/* Mobile & Tablet (< 1024px) */}
-      <div className="lg:hidden pt-16 bg-white dark:bg-black">
-        <section className="max-w-2xl mx-auto px-5 sm:px-8 pt-6 pb-14 space-y-7 text-center">
-          <div className="space-y-2.5">
+      {/* Mobile & Tablet (< 1024px): Adaptive Fit-to-Screen Layout */}
+      <div className="lg:hidden bg-white dark:bg-black">
+        <section className="min-h-[100svh] max-w-3xl mx-auto px-5 sm:px-8 pt-20 pb-10 flex flex-col justify-between gap-6 text-center">
+          <div className="space-y-2">
             <p className="text-xs font-medium text-[#0071E3] dark:text-[#2997FF]">
               {siteConfig.status}
             </p>
-            <h1 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-[clamp(2.4rem,9vw,3.5rem)] leading-[1.03] tracking-[-0.04em] text-balance">
+            <h1 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-[clamp(2.25rem,9vw,3.6rem)] leading-[1.03] tracking-[-0.04em] text-balance">
               Shivansh Mishra.
             </h1>
-            <p className="text-sm sm:text-base font-medium text-[#6E6E73] dark:text-[#98989D]">
+            <p className="text-xs sm:text-sm md:text-base font-medium text-[#6E6E73] dark:text-[#98989D]">
               {siteConfig.role}
             </p>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[420px] aspect-[16/10] overflow-hidden">
+          {/* Adaptive 16:9 Seamless Portrait — grows smoothly from phones to tablets */}
+          <div className="relative mx-auto w-full max-w-[440px] sm:max-w-[580px] md:max-w-[660px] aspect-[16/9] overflow-hidden shrink-0">
             <img
               src={frameZeroUrl}
               alt={siteConfig.name}
-              className="w-full h-full object-contain object-bottom brightness-[1.06] contrast-[1.04] dark:brightness-[0.98] dark:contrast-[1.08]"
+              className="w-full h-full object-cover object-bottom brightness-[1.06] contrast-[1.04] dark:brightness-[0.98] dark:contrast-[1.08]"
               style={{ opacity: reducedMotion || !firstFrameReady ? 1 : 0 }}
             />
             {!reducedMotion && (
@@ -457,59 +468,67 @@ export function HeroAboutStage() {
             <div className="pointer-events-none absolute inset-0 hidden dark:block portrait-dissolve-mobile-dark" />
           </div>
 
-          <p className="text-[15px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed max-w-[48ch] mx-auto">
-            {siteConfig.pitch}
-          </p>
+          <div className="space-y-5">
+            <p className="text-sm sm:text-[15px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed max-w-[50ch] mx-auto">
+              {siteConfig.pitch}
+            </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <a
-              href="#projects"
-              className="inline-flex items-center gap-1.5 px-6 py-3 rounded-full bg-[#1D1D1F] dark:bg-[#F5F5F7] text-white dark:text-[#1D1D1F] text-sm font-semibold whitespace-nowrap"
-            >
-              <span>Explore Live Demos</span>
-              <ArrowDown className="w-4 h-4" />
-            </a>
-            <Link
-              href={siteConfig.resumePath}
-              className="inline-flex items-center gap-1.5 px-6 py-3 rounded-full bg-[#F5F5F7] dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] text-sm font-medium whitespace-nowrap"
-            >
-              <Download className="w-4 h-4" />
-              <span>Resume</span>
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="#projects"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-[#1D1D1F] dark:bg-[#F5F5F7] text-white dark:text-[#1D1D1F] text-xs sm:text-sm font-semibold whitespace-nowrap"
+              >
+                <span>Explore Live Demos</span>
+                <ArrowDown className="w-4 h-4" />
+              </a>
+              <Link
+                href={siteConfig.resumePath}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-[#F5F5F7] dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] text-xs sm:text-sm font-medium whitespace-nowrap"
+              >
+                <Download className="w-4 h-4" />
+                <span>Resume</span>
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium">
+              <a
+                href={siteConfig.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7]"
+              >
+                <GithubIcon className="w-4 h-4" />
+                <span>GitHub</span>
+              </a>
+              <a
+                href={siteConfig.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7]"
+              >
+                <LinkedinIcon className="w-4 h-4" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href={`mailto:${siteConfig.email}`}
+                className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7]"
+              >
+                <Mail className="w-4 h-4" />
+                <span>Email</span>
+              </a>
+            </div>
           </div>
+        </section>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-medium pt-1">
-            <a
-              href={siteConfig.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7]"
-            >
-              <GithubIcon className="w-4 h-4" />
-              <span>GitHub</span>
-            </a>
-            <a
-              href={siteConfig.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7]"
-            >
-              <LinkedinIcon className="w-4 h-4" />
-              <span>LinkedIn</span>
-            </a>
-            <a
-              href={`mailto:${siteConfig.email}`}
-              className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7]"
-            >
-              <Mail className="w-4 h-4" />
-              <span>Email</span>
-            </a>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6 pt-8 border-t border-black/[0.08] dark:border-white/[0.12] text-left">
+        {/* Proof Strip + Mobile About */}
+        <section
+          id="about-mobile"
+          className="max-w-3xl mx-auto px-5 sm:px-8 py-16 border-t border-black/[0.08] dark:border-white/[0.12] space-y-12"
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-left">
             {heroProof.map((stat) => (
               <div key={stat.label} className="space-y-0.5">
-                <div className="font-semibold text-2xl tracking-[-0.03em] text-[#1D1D1F] dark:text-white tabular-nums">
+                <div className="font-semibold text-xl sm:text-2xl tracking-[-0.03em] text-[#1D1D1F] dark:text-white tabular-nums">
                   {stat.value}
                 </div>
                 <div className="text-xs text-[#6E6E73] dark:text-[#98989D]">
@@ -518,37 +537,34 @@ export function HeroAboutStage() {
               </div>
             ))}
           </div>
-        </section>
 
-        <section
-          id="about-mobile"
-          className="max-w-2xl mx-auto px-5 sm:px-8 py-16 border-t border-black/[0.08] dark:border-white/[0.12] space-y-6"
-        >
-          <div className="space-y-3">
-            <p className="text-xs font-medium text-[#0071E3] dark:text-[#2997FF]">
-              {aboutContent.kicker}
-            </p>
-            <h2 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-3xl leading-[1.08] tracking-[-0.035em] text-balance">
-              Systems thinking meets execution.
-            </h2>
-            {aboutContent.paragraphs.map((p) => (
-              <p key={p} className="text-[15px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
-                {p}
+          <div className="space-y-6 pt-8 border-t border-black/[0.08] dark:border-white/[0.12]">
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-[#0071E3] dark:text-[#2997FF]">
+                {aboutContent.kicker}
               </p>
-            ))}
-          </div>
-
-          <div className="divide-y divide-black/[0.08] dark:divide-white/[0.12] pt-2">
-            {aboutContent.pillars.map((pillar) => (
-              <div key={pillar.id} className="py-4 space-y-1">
-                <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  {pillar.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
-                  {pillar.detail}
+              <h2 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-3xl leading-[1.08] tracking-[-0.035em] text-balance">
+                Systems thinking meets execution.
+              </h2>
+              {aboutContent.paragraphs.map((p) => (
+                <p key={p} className="text-[15px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+                  {p}
                 </p>
-              </div>
-            ))}
+              ))}
+            </div>
+
+            <div className="divide-y divide-black/[0.08] dark:divide-white/[0.12]">
+              {aboutContent.pillars.map((pillar) => (
+                <div key={pillar.id} className="py-4 space-y-1">
+                  <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {pillar.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+                    {pillar.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       </div>
