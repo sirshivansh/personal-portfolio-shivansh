@@ -12,6 +12,7 @@ import {
   type ProjectCategory,
 } from '@/lib/data';
 import { ProjectDrawer } from '@/components/project-drawer';
+import { ProjectDeck } from '@/components/project-deck';
 import { SpotlightCard } from '@/components/spotlight-card';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -29,11 +30,8 @@ export function ProjectsSection() {
         ? caseStudies.filter((p) => Boolean(p.liveUrl))
         : caseStudies.filter((p) => p.category === activeCategory);
 
-  const showFlagshipRow = activeCategory === 'All';
-  const flagships = showFlagshipRow ? filtered.filter((p) => p.flagship) : [];
-  const standardCards = showFlagshipRow
-    ? filtered.filter((p) => !p.flagship)
-    : filtered;
+  const flagships = filtered.filter((p) => p.flagship);
+  const deckProjects = filtered.filter((p) => !p.flagship);
 
   return (
     <section
@@ -248,121 +246,17 @@ export function ProjectsSection() {
           </div>
         )}
 
-        {/* Secondary Projects: Cursor-Tracking Spotlight Bento Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {standardCards.map((project) => (
-            <SpotlightCard
-              key={project.id}
-              onClick={() => setSelectedProject(project)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setSelectedProject(project);
-                }
-              }}
-              tabIndex={0}
-              role="button"
-              aria-label={`Open full details for ${project.title}`}
-              className="group p-6 sm:p-7 rounded-2xl bg-surface border border-line hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <div className="space-y-4">
-                {project.previewImage && (
-                  <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-elevated border border-line">
-                    <img
-                      src={project.previewImage}
-                      alt={`${project.title} interface preview`}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                    />
-                  </div>
-                )}
-
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
-                    {project.liveUrl && (
-                      <>
-                        <span className="text-live font-semibold">
-                          Live Demo
-                        </span>
-                        <span aria-hidden="true">·</span>
-                      </>
-                    )}
-                    <span className="text-accent">
-                      {project.category}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">{project.year}</span>
-                  </div>
-
-                  <div className="space-y-1">
-                    <h3 className="font-semibold text-[22px] text-ink leading-snug tracking-[-0.025em]">
-                      {project.title}
-                    </h3>
-                    <p className="text-xs font-medium text-ink-muted">
-                      {project.tagline}
-                    </p>
-                  </div>
-
-                  <p className="text-sm text-ink-secondary leading-[1.6]">
-                    {project.summary}
-                  </p>
-
-                  <ul className="space-y-1.5 pt-1 text-[13px] text-ink-secondary">
-                    {project.features.slice(0, 2).map((feat) => (
-                      <li key={feat} className="flex items-baseline gap-2">
-                        <span
-                          className="font-mono text-xs text-accent shrink-0"
-                          aria-hidden="true"
-                        >
-                          —
-                        </span>
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <p className="pt-1 text-[11px] font-mono text-ink-muted">
-                    {project.techPreview.join(' · ')}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 pt-5 border-t border-line flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-4">
-                  {project.liveUrl && (
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:text-accent-hover hover:underline whitespace-nowrap"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Live Demo</span>
-                    </a>
-                  )}
-
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink group-hover:text-accent whitespace-nowrap">
-                    <span>Case Study</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </span>
-                </div>
-
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  aria-label={`${project.title} GitHub repository`}
-                  className="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink"
-                >
-                  <GithubIcon className="w-4 h-4" />
-                </a>
-              </div>
-            </SpotlightCard>
-          ))}
-        </div>
+        {/* Lower Projects: Interactive Project Series / Stacked Card Deck */}
+        {deckProjects.length > 0 && (
+          <div className={flagships.length > 0 ? 'pt-6 border-t border-line' : ''}>
+            <ProjectDeck
+              projects={deckProjects}
+              filterKey={activeCategory}
+              onSelectProject={(project) => setSelectedProject(project)}
+              drawerOpen={Boolean(selectedProject)}
+            />
+          </div>
+        )}
 
         {/* Quiet GitHub Index */}
         <div className="pt-8 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4">
