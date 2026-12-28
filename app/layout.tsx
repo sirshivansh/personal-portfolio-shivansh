@@ -67,8 +67,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: 'light dark',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
-    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+    { media: '(prefers-color-scheme: light)', color: '#FBFBFD' },
+    { media: '(prefers-color-scheme: dark)', color: '#09090B' },
   ],
 }
 
@@ -96,7 +96,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="bg-white dark:bg-black text-[#1D1D1F] dark:text-[#F5F5F7] font-sans antialiased overflow-x-clip selection:bg-[#0071E3] selection:text-white">
+      <body className="bg-canvas text-ink font-sans antialiased overflow-x-clip selection:bg-accent selection:text-white dark:selection:text-[#09090B]">
         {children}
       </body>
     </html>

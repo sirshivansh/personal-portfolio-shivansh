@@ -43,8 +43,6 @@ function drawAdaptiveFrame(
   let renderH: number;
 
   if (fitMode === 'fill-height') {
-    // Always fill the full available viewport height between navbar & bottom
-    // so there is ZERO empty vertical gap on 1080p, 1440p, laptops, or ultrawides.
     renderH = rect.height;
     renderW = renderH * imgRatio;
   } else {
@@ -80,11 +78,12 @@ export function HeroAboutStage() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const desktopCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mobileCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const glowLayerRef = useRef<HTMLDivElement | null>(null);
+  const portraitLayerRef = useRef<HTMLDivElement | null>(null);
 
   const beat1Ref = useRef<HTMLDivElement | null>(null);
   const beat2Ref = useRef<HTMLDivElement | null>(null);
   const beat3Ref = useRef<HTMLDivElement | null>(null);
-  const progressRef = useRef<HTMLDivElement | null>(null);
 
   const currentProgressRef = useRef(0);
   const targetProgressRef = useRef(0);
@@ -120,35 +119,45 @@ export function HeroAboutStage() {
         drawAdaptiveFrame(mobileCanvasRef.current, img, 'contain-bottom');
       }
 
+      // Multi-layer depth parallax (ambient glow moves slower than portrait)
+      if (glowLayerRef.current) {
+        const glowY = (p - 0.5) * -28;
+        const glowScale = 1 + Math.sin(p * Math.PI) * 0.05;
+        glowLayerRef.current.style.transform = `translate3d(0, ${glowY.toFixed(1)}px, 0) scale(${glowScale.toFixed(3)})`;
+      }
+      if (portraitLayerRef.current) {
+        const portraitY = p * -12;
+        portraitLayerRef.current.style.transform = `translate3d(0, ${portraitY.toFixed(1)}px, 0)`;
+      }
+
+      // Beat 1: Hero
       const b1 = 1 - smoothstep(0.18, 0.34, p);
       if (beat1Ref.current) {
         beat1Ref.current.style.opacity = b1.toFixed(3);
-        beat1Ref.current.style.transform = `translate3d(0, ${(-smoothstep(0.18, 0.36, p) * 20).toFixed(1)}px, 0)`;
+        beat1Ref.current.style.transform = `translate3d(0, ${(-smoothstep(0.18, 0.36, p) * 26).toFixed(1)}px, 0)`;
       }
 
+      // Beat 2: About
       const b2In = smoothstep(0.30, 0.44, p);
       const b2Out = 1 - smoothstep(0.60, 0.72, p);
       const b2 = b2In * b2Out;
       if (beat2Ref.current) {
         beat2Ref.current.style.opacity = b2.toFixed(3);
-        const y2 = (1 - b2In) * 24 - (1 - b2Out) * 20;
+        const y2 = (1 - b2In) * 28 - (1 - b2Out) * 24;
         beat2Ref.current.style.transform = `translate3d(0, ${y2.toFixed(1)}px, 0)`;
       }
 
+      // Beat 3: Key Proof
       const b3 = smoothstep(0.68, 0.82, p);
       if (beat3Ref.current) {
         beat3Ref.current.style.opacity = b3.toFixed(3);
-        beat3Ref.current.style.transform = `translate3d(0, ${((1 - b3) * 24).toFixed(1)}px, 0)`;
+        beat3Ref.current.style.transform = `translate3d(0, ${((1 - b3) * 28).toFixed(1)}px, 0)`;
       }
 
       const nextBeat: 1 | 2 | 3 = p < 0.32 ? 1 : p < 0.68 ? 2 : 3;
       if (nextBeat !== lastBeat) {
         lastBeat = nextBeat;
         setActiveBeat(nextBeat);
-      }
-
-      if (progressRef.current) {
-        progressRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
       }
 
       rafId = requestAnimationFrame(tick);
@@ -177,18 +186,18 @@ export function HeroAboutStage() {
   const frameZeroUrl = getFrameUrl(0);
 
   return (
-    <div id="home" className="relative w-full bg-white dark:bg-black">
+    <div id="home" className="relative w-full bg-canvas">
       {/* Desktop: Adaptive full-height Apple keynote scroll stage */}
       <div
         ref={stageRef}
         className={`hidden lg:block relative w-full ${
-          reducedMotion ? 'h-auto' : 'h-[300svh]'
+          reducedMotion ? 'h-auto' : 'h-[260svh]'
         }`}
       >
         {!reducedMotion && (
           <div
             id="about"
-            className="pointer-events-none absolute top-[108svh] left-0 h-px w-px"
+            className="pointer-events-none absolute top-[92svh] left-0 h-px w-px"
             aria-hidden="true"
           />
         )}
@@ -198,27 +207,46 @@ export function HeroAboutStage() {
             reducedMotion
               ? 'relative h-[100svh] min-h-[640px]'
               : 'sticky top-0 h-[100svh] min-h-[600px] overflow-hidden'
-          } w-full bg-white dark:bg-black`}
+          } w-full bg-canvas`}
         >
-          {/* Full-Height Adaptive Portrait Layer — ZERO top gap on any monitor */}
+          {/* Ambient Dark-Mode Radial Studio Spotlight Layer (depth parallax) */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-16 bottom-0 z-10 flex items-end justify-center overflow-hidden"
+            ref={glowLayerRef}
+            className="pointer-events-none absolute inset-0 z-0 hidden dark:block portrait-spotlight-dark will-change-transform"
+            aria-hidden="true"
+          />
+
+          {/* Subtle Light-Mode ambient depth glow */}
+          <div
+            className="pointer-events-none absolute inset-0 z-0 dark:hidden"
+            style={{
+              background:
+                'radial-gradient(ellipse 52% 60% at 50% 48%, rgba(0, 113, 227, 0.05) 0%, transparent 72%)',
+            }}
+            aria-hidden="true"
+          />
+
+          {/* Full-Height Adaptive Portrait Layer */}
+          <div
+            ref={portraitLayerRef}
+            className="pointer-events-none absolute inset-x-0 top-16 bottom-0 z-10 flex items-end justify-center overflow-hidden will-change-transform"
             aria-hidden="true"
           >
-            {/* Exact 16:9 height-matched box so dissolve mask hugs the ACTUAL image borders */}
             <div className="relative h-full aspect-[16/9] max-w-none shrink-0 overflow-hidden">
-              <img
-                src={frameZeroUrl}
-                alt=""
-                className="w-full h-full object-cover object-bottom brightness-[1.06] contrast-[1.04] dark:brightness-[0.98] dark:contrast-[1.08]"
-                style={{ opacity: reducedMotion || !firstFrameReady ? 1 : 0 }}
-              />
-              {!reducedMotion && (
-                <canvas
-                  ref={desktopCanvasRef}
-                  className="absolute inset-0 w-full h-full brightness-[1.06] contrast-[1.04] dark:brightness-[0.98] dark:contrast-[1.08]"
+              <div className="w-full h-full portrait-edge-mask">
+                <img
+                  src={frameZeroUrl}
+                  alt=""
+                  className="w-full h-full object-cover object-bottom brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04]"
+                  style={{ opacity: reducedMotion || !firstFrameReady ? 1 : 0 }}
                 />
-              )}
+                {!reducedMotion && (
+                  <canvas
+                    ref={desktopCanvasRef}
+                    className="absolute inset-0 w-full h-full brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04]"
+                  />
+                )}
+              </div>
 
               <div className="pointer-events-none absolute inset-0 portrait-dissolve-light dark:hidden" />
               <div className="pointer-events-none absolute inset-0 hidden dark:block portrait-dissolve-dark" />
@@ -234,29 +262,29 @@ export function HeroAboutStage() {
           >
             <div className="w-full max-w-[1440px] mx-auto px-8 xl:px-14 flex items-center justify-between gap-6">
               <div className="w-[260px] xl:w-[340px] space-y-5">
-                <p className="text-[13px] font-medium tracking-[-0.01em] text-[#0071E3] dark:text-[#2997FF]">
+                <p className="text-[13px] font-medium tracking-[-0.01em] text-accent">
                   {siteConfig.status}
                 </p>
 
-                <h1 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-[clamp(2.4rem,4vw,4rem)] leading-[1.02] tracking-[-0.04em] text-balance">
+                <h1 className="font-semibold text-ink text-[clamp(2.4rem,4vw,4rem)] leading-[1.02] tracking-[-0.04em] text-balance">
                   Shivansh Mishra.
                 </h1>
 
-                <p className="text-sm xl:text-[15px] font-medium text-[#6E6E73] dark:text-[#98989D] leading-snug tracking-[-0.01em]">
+                <p className="text-sm xl:text-[15px] font-medium text-ink-secondary leading-snug tracking-[-0.01em]">
                   {siteConfig.role}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2.5 pt-2">
                   <a
                     href="#projects"
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1D1D1F] dark:bg-[#F5F5F7] hover:bg-black dark:hover:bg-white text-white dark:text-[#1D1D1F] text-xs font-semibold transition-colors whitespace-nowrap"
+                    className="btn-press inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-btn-bg text-btn-text hover:opacity-90 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent"
                   >
                     <span>Explore Live Demos</span>
                     <ArrowDown className="w-3.5 h-3.5" />
                   </a>
                   <Link
                     href={siteConfig.resumePath}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#F5F5F7] dark:bg-[#1C1C1E] hover:bg-[#E8E8ED] dark:hover:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-medium transition-colors whitespace-nowrap"
+                    className="btn-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-elevated border border-line hover:border-line-strong text-ink text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Resume</span>
@@ -265,16 +293,16 @@ export function HeroAboutStage() {
               </div>
 
               <div className="w-[240px] xl:w-[310px] space-y-5">
-                <p className="text-[13.5px] xl:text-[14.5px] text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 leading-[1.6] tracking-[-0.005em]">
+                <p className="text-[13.5px] xl:text-[14.5px] text-ink-secondary leading-[1.6] tracking-[-0.005em]">
                   {siteConfig.pitch}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 border-t border-black/[0.08] dark:border-white/[0.12] text-xs font-medium">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 border-t border-line text-xs font-medium">
                   <a
                     href={siteConfig.github}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7] hover:text-[#0071E3] dark:hover:text-[#2997FF] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 text-ink hover:text-accent whitespace-nowrap"
                   >
                     <GithubIcon className="w-3.5 h-3.5" />
                     <span>GitHub</span>
@@ -283,21 +311,21 @@ export function HeroAboutStage() {
                     href={siteConfig.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7] hover:text-[#0071E3] dark:hover:text-[#2997FF] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 text-ink hover:text-accent whitespace-nowrap"
                   >
                     <LinkedinIcon className="w-3.5 h-3.5" />
                     <span>LinkedIn</span>
                   </a>
                   <a
                     href={`mailto:${siteConfig.email}`}
-                    className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7] hover:text-[#0071E3] dark:hover:text-[#2997FF] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 text-ink hover:text-accent whitespace-nowrap"
                   >
                     <Mail className="w-3.5 h-3.5" />
                     <span>Email</span>
                   </a>
                 </div>
 
-                <p className="text-[11px] font-mono text-[#6E6E73] dark:text-[#98989D] flex items-center gap-1.5">
+                <p className="text-[11px] font-mono text-ink-muted flex items-center gap-1.5">
                   <ArrowDown className="w-3 h-3 animate-bounce" />
                   <span>Scroll to explore</span>
                 </p>
@@ -309,31 +337,31 @@ export function HeroAboutStage() {
           {!reducedMotion && (
             <div
               ref={beat2Ref}
-              style={{ opacity: 0, transform: 'translate3d(0, 24px, 0)' }}
+              style={{ opacity: 0, transform: 'translate3d(0, 28px, 0)' }}
               className={`absolute inset-x-0 top-16 bottom-0 z-20 flex items-center ${
                 activeBeat === 2 ? 'pointer-events-auto' : 'pointer-events-none'
               }`}
             >
               <div className="w-full max-w-[1440px] mx-auto px-8 xl:px-14 flex items-center justify-between gap-6">
                 <div className="w-[260px] xl:w-[340px] space-y-4">
-                  <p className="text-[13px] font-medium tracking-[-0.01em] text-[#0071E3] dark:text-[#2997FF]">
+                  <p className="text-[13px] font-medium tracking-[-0.01em] text-accent">
                     {aboutContent.kicker}
                   </p>
-                  <h2 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-[clamp(1.85rem,3vw,2.65rem)] leading-[1.06] tracking-[-0.035em] text-balance">
+                  <h2 className="font-semibold text-ink text-[clamp(1.85rem,3vw,2.65rem)] leading-[1.06] tracking-[-0.035em] text-balance">
                     Systems thinking meets execution.
                   </h2>
-                  <p className="text-[13px] xl:text-[14px] text-[#6E6E73] dark:text-[#98989D] leading-[1.6]">
+                  <p className="text-[13px] xl:text-[14px] text-ink-secondary leading-[1.6]">
                     {aboutContent.paragraphs[0]}
                   </p>
                 </div>
 
-                <div className="w-[250px] xl:w-[320px] divide-y divide-black/[0.08] dark:divide-white/[0.12]">
+                <div className="w-[250px] xl:w-[320px] divide-y divide-line">
                   {aboutContent.pillars.map((pillar) => (
                     <div key={pillar.id} className="py-3.5 first:pt-0 last:pb-0 space-y-1">
-                      <h3 className="text-[13.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <h3 className="text-[13.5px] font-semibold tracking-[-0.01em] text-ink">
                         {pillar.title}
                       </h3>
-                      <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+                      <p className="text-[12px] text-ink-secondary leading-relaxed">
                         {pillar.detail}
                       </p>
                     </div>
@@ -347,7 +375,7 @@ export function HeroAboutStage() {
           {!reducedMotion && (
             <div
               ref={beat3Ref}
-              style={{ opacity: 0, transform: 'translate3d(0, 24px, 0)' }}
+              style={{ opacity: 0, transform: 'translate3d(0, 28px, 0)' }}
               className={`absolute inset-x-0 top-16 bottom-0 z-20 flex items-center ${
                 activeBeat === 3 ? 'pointer-events-auto' : 'pointer-events-none'
               }`}
@@ -356,10 +384,10 @@ export function HeroAboutStage() {
                 <div className="w-[250px] xl:w-[300px] space-y-10">
                   {heroProof.slice(0, 2).map((stat) => (
                     <div key={stat.label} className="space-y-1">
-                      <div className="font-semibold text-3xl xl:text-5xl tracking-[-0.04em] text-[#1D1D1F] dark:text-white tabular-nums">
+                      <div className="font-semibold text-3xl xl:text-5xl tracking-[-0.04em] text-ink tabular-nums">
                         {stat.value}
                       </div>
-                      <div className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
+                      <div className="text-xs font-medium text-ink-muted">
                         {stat.label}
                       </div>
                     </div>
@@ -369,17 +397,17 @@ export function HeroAboutStage() {
                 <div className="w-[250px] xl:w-[300px] space-y-10 text-right">
                   {heroProof.slice(2, 4).map((stat) => (
                     <div key={stat.label} className="space-y-1">
-                      <div className="font-semibold text-3xl xl:text-5xl tracking-[-0.04em] text-[#1D1D1F] dark:text-white tabular-nums">
+                      <div className="font-semibold text-3xl xl:text-5xl tracking-[-0.04em] text-ink tabular-nums">
                         {stat.value}
                       </div>
-                      <div className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
+                      <div className="text-xs font-medium text-ink-muted">
                         {stat.label}
                       </div>
                     </div>
                   ))}
                   <a
                     href="#projects"
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0071E3] dark:text-[#2997FF] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-hover hover:underline"
                   >
                     <span>Jump to Selected Work</span>
                     <ArrowUpRight className="w-4 h-4" />
@@ -388,43 +416,32 @@ export function HeroAboutStage() {
               </div>
             </div>
           )}
-
-          {/* Hairline scroll progress pinned strictly at bottom edge */}
-          {!reducedMotion && (
-            <div className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-black/[0.06] dark:bg-white/[0.08] z-30">
-              <div
-                ref={progressRef}
-                style={{ transform: 'scaleX(0)' }}
-                className="h-full w-full origin-left bg-[#1D1D1F] dark:bg-[#F5F5F7]"
-              />
-            </div>
-          )}
         </div>
 
         {/* Reduced-motion desktop About section fallback */}
         {reducedMotion && (
           <section
             id="about"
-            className="max-w-5xl mx-auto px-8 py-20 border-t border-black/[0.08] dark:border-white/[0.1] grid grid-cols-12 gap-10"
+            className="max-w-5xl mx-auto px-8 py-20 border-t border-line grid grid-cols-12 gap-10"
           >
             <div className="col-span-5 space-y-4">
-              <p className="text-[13px] font-medium text-[#0071E3] dark:text-[#2997FF]">
+              <p className="text-[13px] font-medium text-accent">
                 {aboutContent.kicker}
               </p>
-              <h2 className="font-semibold text-3xl tracking-[-0.03em] text-[#1D1D1F] dark:text-[#F5F5F7] text-balance">
+              <h2 className="font-semibold text-3xl tracking-[-0.03em] text-ink text-balance">
                 Systems thinking meets execution.
               </h2>
-              <p className="text-sm text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+              <p className="text-sm text-ink-secondary leading-relaxed">
                 {aboutContent.paragraphs[0]}
               </p>
             </div>
-            <div className="col-span-7 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
+            <div className="col-span-7 divide-y divide-line">
               {aboutContent.pillars.map((pillar) => (
                 <div key={pillar.id} className="py-4 first:pt-0 last:pb-0 space-y-1">
-                  <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  <h3 className="text-sm font-semibold text-ink">
                     {pillar.title}
                   </h3>
-                  <p className="text-sm text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+                  <p className="text-sm text-ink-secondary leading-relaxed">
                     {pillar.detail}
                   </p>
                 </div>
@@ -435,55 +452,61 @@ export function HeroAboutStage() {
       </div>
 
       {/* Mobile & Tablet (< 1024px): Adaptive Fit-to-Screen Layout */}
-      <div className="lg:hidden bg-white dark:bg-black">
-        <section className="min-h-[100svh] max-w-3xl mx-auto px-5 sm:px-8 pt-20 pb-10 flex flex-col justify-between gap-6 text-center">
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-[#0071E3] dark:text-[#2997FF]">
+      <div className="lg:hidden bg-canvas">
+        <section className="relative min-h-[100svh] max-w-3xl mx-auto px-5 sm:px-8 pt-20 pb-10 flex flex-col justify-between gap-6 text-center overflow-hidden">
+          <div
+            className="pointer-events-none absolute inset-0 z-0 hidden dark:block portrait-spotlight-dark"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 space-y-2">
+            <p className="text-xs font-medium text-accent">
               {siteConfig.status}
             </p>
-            <h1 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-[clamp(2.25rem,9vw,3.6rem)] leading-[1.03] tracking-[-0.04em] text-balance">
+            <h1 className="font-semibold text-ink text-[clamp(2.25rem,9vw,3.6rem)] leading-[1.03] tracking-[-0.04em] text-balance">
               Shivansh Mishra.
             </h1>
-            <p className="text-xs sm:text-sm md:text-base font-medium text-[#6E6E73] dark:text-[#98989D]">
+            <p className="text-xs sm:text-sm md:text-base font-medium text-ink-secondary">
               {siteConfig.role}
             </p>
           </div>
 
-          {/* Adaptive 16:9 Seamless Portrait — grows smoothly from phones to tablets */}
-          <div className="relative mx-auto w-full max-w-[440px] sm:max-w-[580px] md:max-w-[660px] aspect-[16/9] overflow-hidden shrink-0">
-            <img
-              src={frameZeroUrl}
-              alt={siteConfig.name}
-              className="w-full h-full object-cover object-bottom brightness-[1.06] contrast-[1.04] dark:brightness-[0.98] dark:contrast-[1.08]"
-              style={{ opacity: reducedMotion || !firstFrameReady ? 1 : 0 }}
-            />
-            {!reducedMotion && (
-              <canvas
-                ref={mobileCanvasRef}
-                className="absolute inset-0 w-full h-full brightness-[1.06] contrast-[1.04] dark:brightness-[0.98] dark:contrast-[1.08]"
-                aria-hidden="true"
+          <div className="relative z-10 mx-auto w-full max-w-[440px] sm:max-w-[580px] md:max-w-[660px] aspect-[16/9] overflow-hidden shrink-0">
+            <div className="w-full h-full portrait-edge-mask-mobile">
+              <img
+                src={frameZeroUrl}
+                alt={siteConfig.name}
+                className="w-full h-full object-cover object-bottom brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04]"
+                style={{ opacity: reducedMotion || !firstFrameReady ? 1 : 0 }}
               />
-            )}
+              {!reducedMotion && (
+                <canvas
+                  ref={mobileCanvasRef}
+                  className="absolute inset-0 w-full h-full brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04]"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
             <div className="pointer-events-none absolute inset-0 portrait-dissolve-mobile-light dark:hidden" />
             <div className="pointer-events-none absolute inset-0 hidden dark:block portrait-dissolve-mobile-dark" />
           </div>
 
-          <div className="space-y-5">
-            <p className="text-sm sm:text-[15px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed max-w-[50ch] mx-auto">
+          <div className="relative z-10 space-y-5">
+            <p className="text-sm sm:text-[15px] text-ink-secondary leading-relaxed max-w-[50ch] mx-auto">
               {siteConfig.pitch}
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3">
               <a
                 href="#projects"
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-[#1D1D1F] dark:bg-[#F5F5F7] text-white dark:text-[#1D1D1F] text-xs sm:text-sm font-semibold whitespace-nowrap"
+                className="btn-press inline-flex items-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-btn-bg text-btn-text text-xs sm:text-sm font-semibold whitespace-nowrap"
               >
                 <span>Explore Live Demos</span>
                 <ArrowDown className="w-4 h-4" />
               </a>
               <Link
                 href={siteConfig.resumePath}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-[#F5F5F7] dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] text-xs sm:text-sm font-medium whitespace-nowrap"
+                className="btn-press inline-flex items-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-elevated border border-line text-ink text-xs sm:text-sm font-medium whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
                 <span>Resume</span>
@@ -495,7 +518,7 @@ export function HeroAboutStage() {
                 href={siteConfig.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7]"
+                className="inline-flex items-center gap-1.5 text-ink hover:text-accent"
               >
                 <GithubIcon className="w-4 h-4" />
                 <span>GitHub</span>
@@ -504,14 +527,14 @@ export function HeroAboutStage() {
                 href={siteConfig.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7]"
+                className="inline-flex items-center gap-1.5 text-ink hover:text-accent"
               >
                 <LinkedinIcon className="w-4 h-4" />
                 <span>LinkedIn</span>
               </a>
               <a
                 href={`mailto:${siteConfig.email}`}
-                className="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7]"
+                className="inline-flex items-center gap-1.5 text-ink hover:text-accent"
               >
                 <Mail className="w-4 h-4" />
                 <span>Email</span>
@@ -520,46 +543,45 @@ export function HeroAboutStage() {
           </div>
         </section>
 
-        {/* Proof Strip + Mobile About */}
         <section
           id="about-mobile"
-          className="max-w-3xl mx-auto px-5 sm:px-8 py-16 border-t border-black/[0.08] dark:border-white/[0.12] space-y-12"
+          className="max-w-3xl mx-auto px-5 sm:px-8 py-16 border-t border-line space-y-12"
         >
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-left">
             {heroProof.map((stat) => (
               <div key={stat.label} className="space-y-0.5">
-                <div className="font-semibold text-xl sm:text-2xl tracking-[-0.03em] text-[#1D1D1F] dark:text-white tabular-nums">
+                <div className="font-semibold text-xl sm:text-2xl tracking-[-0.03em] text-ink tabular-nums">
                   {stat.value}
                 </div>
-                <div className="text-xs text-[#6E6E73] dark:text-[#98989D]">
+                <div className="text-xs text-ink-muted">
                   {stat.label}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="space-y-6 pt-8 border-t border-black/[0.08] dark:border-white/[0.12]">
+          <div className="space-y-6 pt-8 border-t border-line">
             <div className="space-y-3">
-              <p className="text-xs font-medium text-[#0071E3] dark:text-[#2997FF]">
+              <p className="text-xs font-medium text-accent">
                 {aboutContent.kicker}
               </p>
-              <h2 className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] text-3xl leading-[1.08] tracking-[-0.035em] text-balance">
+              <h2 className="font-semibold text-ink text-3xl leading-[1.08] tracking-[-0.035em] text-balance">
                 Systems thinking meets execution.
               </h2>
               {aboutContent.paragraphs.map((p) => (
-                <p key={p} className="text-[15px] text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+                <p key={p} className="text-[15px] text-ink-secondary leading-relaxed">
                   {p}
                 </p>
               ))}
             </div>
 
-            <div className="divide-y divide-black/[0.08] dark:divide-white/[0.12]">
+            <div className="divide-y divide-line">
               {aboutContent.pillars.map((pillar) => (
                 <div key={pillar.id} className="py-4 space-y-1">
-                  <h3 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  <h3 className="text-sm font-semibold text-ink">
                     {pillar.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#98989D] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
                     {pillar.detail}
                   </p>
                 </div>

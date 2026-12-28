@@ -31,6 +31,7 @@ export interface ProjectCaseStudy {
   techPreview: string[];
   githubUrl: string;
   liveUrl?: string;
+  previewImage?: string;
 }
 
 export const siteConfig = {
@@ -144,6 +145,7 @@ export const caseStudies: ProjectCaseStudy[] = [
     techPreview: ['Node.js', 'Express', 'Firestore', 'Chart.js'],
     githubUrl: 'https://github.com/sirshivansh/crowdsense-ai-new',
     liveUrl: 'https://crowdsense-ai-e3jr.onrender.com/',
+    previewImage: '/images/projects/crowdsense-ai.jpg',
   },
   {
     id: 'vote-route',
@@ -189,6 +191,7 @@ export const caseStudies: ProjectCaseStudy[] = [
     techPreview: ['React', 'TanStack', 'Firebase', 'Gemini API'],
     githubUrl: 'https://github.com/sirshivansh/vote-route',
     liveUrl: 'https://vote-route.onrender.com/',
+    previewImage: '/images/projects/vote-route.jpg',
   },
   {
     id: 'aurahealth-ai',
@@ -230,6 +233,7 @@ export const caseStudies: ProjectCaseStudy[] = [
     techPreview: ['Full-Stack', 'AI Workflow', 'REST API', 'Render'],
     githubUrl: 'https://github.com/sirshivansh/AuraHealth-AI',
     liveUrl: 'https://aurahealth-ai-jr6w.onrender.com/',
+    previewImage: '/images/projects/aurahealth-ai.jpg',
   },
   {
     id: 'footprint-lens',
@@ -271,6 +275,7 @@ export const caseStudies: ProjectCaseStudy[] = [
     techPreview: ['React', 'TypeScript', 'Tailwind CSS', 'Vercel'],
     githubUrl: 'https://github.com/sirshivansh/footprint-lens',
     liveUrl: 'https://footprint-lens.vercel.app',
+    previewImage: '/images/projects/footprint-lens.jpg',
   },
   {
     id: 'pomodoro-focus',
@@ -312,6 +317,7 @@ export const caseStudies: ProjectCaseStudy[] = [
     techPreview: ['JavaScript', 'HTML5 / CSS3', 'Render'],
     githubUrl: 'https://github.com/sirshivansh/pomodoro-focus',
     liveUrl: 'https://pomodoro-focus.onrender.com',
+    previewImage: '/images/projects/pomodoro-focus.jpg',
   },
   {
     id: 'payrecover-ai',

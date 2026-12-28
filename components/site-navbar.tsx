@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import { Download, Menu, X } from 'lucide-react';
 import { navLinks, siteConfig } from '@/lib/data';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -12,8 +12,16 @@ export function SiteNavbar() {
   const [activeId, setActiveId] = useState<string>('about');
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Smooth scroll-linked reading progress hairline along navbar bottom border
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 34,
+    restDelta: 0.001,
+  });
+
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
+    const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -68,22 +76,20 @@ export function SiteNavbar() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 ${
-        scrolled
-          ? 'bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.12]'
-          : 'bg-white/65 dark:bg-black/60 backdrop-blur-md border-b border-transparent'
+      className={`fixed top-0 left-0 right-0 z-50 glass-nav border-b ${
+        scrolled ? 'border-line' : 'border-transparent'
       }`}
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 h-14 lg:h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Minimalist Wordmark */}
+        {/* Zone 1: Wordmark */}
         <a
           href="#home"
-          className="text-[15px] font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-[#F5F5F7] hover:opacity-70 transition-opacity whitespace-nowrap shrink-0"
+          className="text-[15px] font-semibold tracking-[-0.02em] text-ink hover:opacity-75 whitespace-nowrap shrink-0"
         >
           {siteConfig.name}
         </a>
 
-        {/* Zone 2: Apple-Clean Centered Text Links */}
+        {/* Zone 2: Centered Navigation Links */}
         <nav
           aria-label="Primary navigation"
           className="hidden lg:flex items-center gap-7"
@@ -94,10 +100,10 @@ export function SiteNavbar() {
               <a
                 key={item.id}
                 href={item.href}
-                className={`relative py-1 text-xs font-medium tracking-[-0.01em] transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative py-1 text-xs font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'text-[#1D1D1F] dark:text-white'
-                    : 'text-[#6E6E73] dark:text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white'
+                    ? 'text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {item.label}
@@ -105,7 +111,7 @@ export function SiteNavbar() {
                   <motion.span
                     layoutId="apple-nav-underline"
                     transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                    className="absolute inset-x-0 -bottom-0.5 h-[1.5px] rounded-full bg-[#1D1D1F] dark:bg-white"
+                    className="absolute inset-x-0 -bottom-0.5 h-[1.5px] rounded-full bg-accent"
                   />
                 )}
               </a>
@@ -113,13 +119,13 @@ export function SiteNavbar() {
           })}
         </nav>
 
-        {/* Zone 3: Theme Toggle + Apple Pill Resume Button */}
+        {/* Zone 3: Theme Toggle + Primary Resume Action */}
         <div className="flex items-center gap-2.5 shrink-0">
           <ThemeToggle />
 
           <Link
             href={siteConfig.resumePath}
-            className="hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#1D1D1F] dark:bg-[#F5F5F7] hover:bg-black dark:hover:bg-white text-white dark:text-[#1D1D1F] text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+            className="btn-press hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-btn-bg text-btn-text hover:opacity-90 text-xs font-medium whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-accent"
           >
             <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Resume</span>
@@ -128,13 +134,24 @@ export function SiteNavbar() {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[#1D1D1F] dark:text-white shrink-0 cursor-pointer"
+            className="btn-press lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-line bg-elevated text-ink shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-accent"
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
+      </div>
+
+      {/* Scroll-linked razor-thin 2px --accent reading progress bar */}
+      <div
+        className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-transparent overflow-hidden"
+        aria-hidden="true"
+      >
+        <motion.div
+          style={{ scaleX: smoothProgress }}
+          className="h-full w-full origin-left bg-accent will-change-transform"
+        />
       </div>
 
       {/* Mobile Drawer */}
@@ -145,7 +162,7 @@ export function SiteNavbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:hidden border-b border-black/[0.08] dark:border-white/[0.12] bg-white/95 dark:bg-black/95 backdrop-blur-2xl"
+            className="lg:hidden border-b border-line bg-surface/95 backdrop-blur-2xl"
           >
             <nav
               aria-label="Mobile navigation"
@@ -159,10 +176,10 @@ export function SiteNavbar() {
                     key={item.id}
                     href={href}
                     onClick={closeMenu}
-                    className={`px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    className={`px-3 py-2.5 rounded-xl text-sm font-medium ${
                       isActive
-                        ? 'text-[#0071E3] dark:text-[#2997FF] bg-[#F5F5F7] dark:bg-[#111113]'
-                        : 'text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#F5F5F7] dark:hover:bg-[#111113]'
+                        ? 'text-accent bg-accent-soft'
+                        : 'text-ink hover:bg-elevated'
                     }`}
                   >
                     {item.label}
@@ -170,11 +187,11 @@ export function SiteNavbar() {
                 );
               })}
 
-              <div className="pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.12]">
+              <div className="pt-3 mt-2 border-t border-line">
                 <Link
                   href={siteConfig.resumePath}
                   onClick={closeMenu}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#1D1D1F] dark:bg-[#F5F5F7] text-white dark:text-[#1D1D1F] text-sm font-medium"
+                  className="btn-press w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-btn-bg text-btn-text text-sm font-medium"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
                   <span>Resume</span>

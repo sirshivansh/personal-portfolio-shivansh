@@ -29,7 +29,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={mounted ? (dark ? 'Switch to light mode' : 'Switch to dark mode') : 'Toggle theme'}
       title={mounted ? (dark ? 'Light mode' : 'Dark mode') : 'Toggle theme'}
-      className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.07] dark:hover:bg-white/[0.12] transition-colors shrink-0 cursor-pointer"
+      className="btn-press inline-flex items-center justify-center w-9 h-9 rounded-full border border-line bg-elevated text-ink hover:border-line-strong hover:text-accent shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-accent"
     >
       {mounted && dark ? (
         <Sun className="w-4 h-4" aria-hidden="true" />

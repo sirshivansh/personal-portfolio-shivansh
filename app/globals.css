@@ -3,36 +3,74 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
-  --color-subtle: var(--subtle);
-  --color-border: var(--border);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
-}
-
+/* ════════════════════════════════════════════════════════════════
+   STRICT SEMANTIC DESIGN TOKENS (LIGHT & DARK MODE)
+   ════════════════════════════════════════════════════════════════ */
 :root {
-  --background: #ffffff;
-  --foreground: #1d1d1f;
-  --surface: #f5f5f7;
-  --subtle: #e8e8ed;
-  --border: rgba(0, 0, 0, 0.08);
-  --muted-foreground: #6e6e73;
-  --accent: #0071e3;
+  --bg-canvas: #FBFBFD;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F4F4F6;
+  --bg-glass: rgba(251, 251, 253, 0.78);
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.22);
+  --accent: #0071E3;
+  --accent-hover: #005BB5;
+  --accent-soft: rgba(0, 113, 227, 0.10);
+  --status-live: #059669;
+  --btn-primary-bg: #0F172A;
+  --btn-primary-text: #FFFFFF;
+  --spotlight-border: rgba(0, 113, 227, 0.28);
+  --dot-grid-color: rgba(15, 23, 42, 0.08);
+  --backdrop-scrim: rgba(15, 23, 42, 0.44);
 }
 
 .dark {
-  --background: #000000;
-  --foreground: #f5f5f7;
-  --surface: #0e0e10;
-  --subtle: #1c1c1e;
-  --border: rgba(255, 255, 255, 0.1);
-  --muted-foreground: #98989d;
-  --accent: #2997ff;
+  --bg-canvas: #09090B;
+  --bg-surface: #111114;
+  --bg-elevated: #18181C;
+  --bg-glass: rgba(9, 9, 11, 0.76);
+  --text-primary: #F5F5F7;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --accent: #38BDF8;
+  --accent-hover: #7DD3FC;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --status-live: #34D399;
+  --btn-primary-bg: #F5F5F7;
+  --btn-primary-text: #09090B;
+  --spotlight-border: rgba(56, 189, 248, 0.34);
+  --dot-grid-color: rgba(255, 255, 255, 0.08);
+  --backdrop-scrim: rgba(0, 0, 0, 0.66);
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-glass: var(--bg-glass);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-live: var(--status-live);
+  --color-btn-bg: var(--btn-primary-bg);
+  --color-btn-text: var(--btn-primary-text);
+  /* Legacy aliases kept safe for any shadcn internal utility */
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --color-border: var(--border-subtle);
+  --color-muted-foreground: var(--text-muted);
+  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
 }
 
 * {
@@ -41,25 +79,43 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
 body {
   margin: 0;
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 200ms ease, color 200ms ease;
 }
 
+/* Smooth semantic theme transition without delaying GPU scroll transforms */
+header,
+main,
+section,
+footer,
+article,
+aside {
+  transition-property: background-color, border-color, color;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+button,
+a {
+  transition-property: background-color, border-color, color, opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .text-balance {
   text-wrap: balance;
 }
 
-/* Hide scrollbar on horizontal tab strip while keeping scrollability */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -68,37 +124,137 @@ body {
   scrollbar-width: none;
 }
 
+/* Frosted glass sticky navigation surface */
+.glass-nav {
+  background-color: var(--bg-glass);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+}
+
+/* Dot-grid subtle texture for Parallax Engineering Banner */
+.dot-grid-pattern {
+  background-image: radial-gradient(circle, var(--dot-grid-color) 1.15px, transparent 1.15px);
+  background-size: 26px 26px;
+}
+
+/* Ambient dark-mode studio spotlight behind portrait */
+.portrait-spotlight-dark {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(56, 189, 248, 0.10) 0%,
+    rgba(24, 24, 28, 0.55) 42%,
+    transparent 72%
+  );
+}
+
+/* Calibrated elliptical 4-edge mask on rendered portrait frame */
+.portrait-edge-mask {
+  mask-image:
+    radial-gradient(ellipse 68% 82% at 50% 53%, #000 56%, rgba(0, 0, 0, 0.65) 78%, transparent 100%);
+  -webkit-mask-image:
+    radial-gradient(ellipse 68% 82% at 50% 53%, #000 56%, rgba(0, 0, 0, 0.65) 78%, transparent 100%);
+}
+
+.portrait-edge-mask-mobile {
+  mask-image:
+    radial-gradient(ellipse 76% 86% at 50% 54%, #000 60%, rgba(0, 0, 0, 0.72) 82%, transparent 100%);
+  -webkit-mask-image:
+    radial-gradient(ellipse 76% 86% at 50% 54%, #000 60%, rgba(0, 0, 0, 0.72) 82%, transparent 100%);
+}
+
 /*
- * Seamless 4-edge studio dissolve overlays.
- * Placed directly inside the exact rendered portrait frame so outer borders
- * always fade smoothly into 100% pure page background color.
+ * Seamless 4-edge dissolve overlays synced strictly to --bg-canvas.
+ * Guarantees zero gray/white rectangular box edge in both modes.
  */
 .portrait-dissolve-light {
   background:
-    radial-gradient(ellipse 46% 62% at 50% 52%, rgba(255, 255, 255, 0) 48%, rgba(255, 255, 255, 0.72) 78%, #ffffff 98%),
-    linear-gradient(to right, #ffffff 0%, #ffffff 10%, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0) 72%, #ffffff 90%, #ffffff 100%),
-    linear-gradient(to bottom, #ffffff 0%, rgba(255, 255, 255, 0) 14%, rgba(255, 255, 255, 0) 84%, #ffffff 100%);
+    radial-gradient(ellipse 46% 62% at 50% 52%, rgba(251, 251, 253, 0) 48%, rgba(251, 251, 253, 0.72) 78%, #FBFBFD 98%),
+    linear-gradient(to right, #FBFBFD 0%, #FBFBFD 10%, rgba(251, 251, 253, 0) 28%, rgba(251, 251, 253, 0) 72%, #FBFBFD 90%, #FBFBFD 100%),
+    linear-gradient(to bottom, #FBFBFD 0%, rgba(251, 251, 253, 0) 14%, rgba(251, 251, 253, 0) 84%, #FBFBFD 100%);
 }
 
 .portrait-dissolve-dark {
   background:
-    radial-gradient(ellipse 38% 58% at 50% 54%, rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, 0.65) 68%, rgba(0, 0, 0, 0.94) 86%, #000000 98%),
-    linear-gradient(to right, #000000 0%, #000000 12%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 70%, #000000 88%, #000000 100%),
-    linear-gradient(to bottom, #000000 0%, rgba(0, 0, 0, 0.5) 8%, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0) 82%, #000000 100%);
+    radial-gradient(ellipse 38% 58% at 50% 54%, rgba(9, 9, 11, 0) 36%, rgba(9, 9, 11, 0.62) 66%, rgba(9, 9, 11, 0.94) 85%, #09090B 98%),
+    linear-gradient(to right, #09090B 0%, #09090B 12%, rgba(9, 9, 11, 0) 30%, rgba(9, 9, 11, 0) 70%, #09090B 88%, #09090B 100%),
+    linear-gradient(to bottom, #09090B 0%, rgba(9, 9, 11, 0.52) 9%, rgba(9, 9, 11, 0) 20%, rgba(9, 9, 11, 0) 82%, #09090B 100%);
 }
 
 .portrait-dissolve-mobile-light {
   background:
-    radial-gradient(ellipse 52% 66% at 50% 54%, rgba(255, 255, 255, 0) 48%, rgba(255, 255, 255, 0.72) 80%, #ffffff 98%),
-    linear-gradient(to right, #ffffff 0%, rgba(255, 255, 255, 0) 16%, rgba(255, 255, 255, 0) 84%, #ffffff 100%),
-    linear-gradient(to bottom, #ffffff 0%, rgba(255, 255, 255, 0) 12%, rgba(255, 255, 255, 0) 85%, #ffffff 100%);
+    radial-gradient(ellipse 52% 66% at 50% 54%, rgba(251, 251, 253, 0) 48%, rgba(251, 251, 253, 0.72) 80%, #FBFBFD 98%),
+    linear-gradient(to right, #FBFBFD 0%, rgba(251, 251, 253, 0) 16%, rgba(251, 251, 253, 0) 84%, #FBFBFD 100%),
+    linear-gradient(to bottom, #FBFBFD 0%, rgba(251, 251, 253, 0) 12%, rgba(251, 251, 253, 0) 85%, #FBFBFD 100%);
 }
 
 .portrait-dissolve-mobile-dark {
   background:
-    radial-gradient(ellipse 46% 60% at 50% 54%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.68) 72%, #000000 96%),
-    linear-gradient(to right, #000000 0%, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0) 82%, #000000 100%),
-    linear-gradient(to bottom, #000000 0%, rgba(0, 0, 0, 0.45) 7%, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0) 84%, #000000 100%);
+    radial-gradient(ellipse 46% 60% at 50% 54%, rgba(9, 9, 11, 0) 38%, rgba(9, 9, 11, 0.66) 70%, #09090B 96%),
+    linear-gradient(to right, #09090B 0%, rgba(9, 9, 11, 0) 18%, rgba(9, 9, 11, 0) 82%, #09090B 100%),
+    linear-gradient(to bottom, #09090B 0%, rgba(9, 9, 11, 0.48) 8%, rgba(9, 9, 11, 0) 19%, rgba(9, 9, 11, 0) 84%, #09090B 100%);
+}
+
+/* Cursor-tracking spotlight card overlay */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    460px circle at var(--mx) var(--my),
+    var(--accent-soft),
+    transparent 65%
+  );
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 0;
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.spotlight-card:hover {
+  border-color: var(--spotlight-border);
+}
+
+/* Kinetic Infinite Marquee */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+  will-change: transform;
+}
+
+.marquee-viewport:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Mask left & right edges of marquee smoothly */
+.marquee-mask {
+  mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
+/* Press micro-interaction */
+.btn-press:active {
+  transform: scale(0.98);
 }
 
 @media print {
@@ -109,8 +265,8 @@ body {
 
   html,
   body {
-    background: #ffffff !important;
-    color: #1d1d1f !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
   }
 
   .no-print {
@@ -121,6 +277,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .marquee-track {
+    animation: none;
   }
 
   *,
