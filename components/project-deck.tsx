@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import {
   ArrowDown,
   ArrowLeft,
@@ -12,7 +13,10 @@ import {
 } from 'lucide-react';
 import { GithubIcon } from '@/components/ui/icons';
 import { SpotlightCard } from '@/components/spotlight-card';
+import { LiveBadge } from '@/components/live-badge';
+import { useSmoothScroll } from '@/components/smooth-scroll-provider';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useMicroSfx } from '@/components/micro-sfx-provider';
 import type { ProjectCaseStudy } from '@/lib/data';
 
 interface ProjectDeckProps {
@@ -29,6 +33,83 @@ function pad(n: number) {
 function clamp(v: number, min: number, max: number) {
   return Math.max(min, Math.min(max, v));
 }
+
+// Crisp single-step bi-directional 3D page-flip variants powered by spring physics
+const pageFlipVariants: Variants = {
+  enter: (dir: number) =>
+    dir >= 0
+      ? {
+          x: 24,
+          y: 12,
+          z: -36,
+          rotateY: -5,
+          rotateZ: 0,
+          scale: 0.96,
+          opacity: 0.92,
+          zIndex: 25,
+        }
+      : {
+          x: '-106%',
+          y: 0,
+          z: 0,
+          rotateY: 12,
+          rotateZ: -3.5,
+          scale: 0.96,
+          opacity: 1,
+          zIndex: 40,
+        },
+  center: {
+    x: 0,
+    y: 0,
+    z: 0,
+    rotateY: 0,
+    rotateZ: 0,
+    scale: 1,
+    opacity: 1,
+    zIndex: 30,
+    transition: {
+      type: 'spring',
+      stiffness: 340,
+      damping: 33,
+      mass: 0.85,
+    },
+  },
+  exit: (dir: number) =>
+    dir >= 0
+      ? {
+          x: '-115%',
+          y: 0,
+          z: 20,
+          rotateY: 14,
+          rotateZ: -4,
+          scale: 0.95,
+          opacity: 0,
+          zIndex: 40,
+          transition: {
+            x: { type: 'spring', stiffness: 310, damping: 32, mass: 0.85 },
+            rotateY: { type: 'spring', stiffness: 280, damping: 28 },
+            rotateZ: { type: 'spring', stiffness: 290, damping: 30 },
+            scale: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+            opacity: { duration: 0.2, delay: 0.14 },
+          },
+        }
+      : {
+          x: 24,
+          y: 12,
+          z: -42,
+          rotateY: -5,
+          rotateZ: 0,
+          scale: 0.95,
+          opacity: 0,
+          zIndex: 20,
+          transition: {
+            type: 'spring',
+            stiffness: 330,
+            damping: 34,
+            mass: 0.85,
+          },
+        },
+};
 
 function ProjectVisualSlot({ project }: { project: ProjectCaseStudy }) {
   if (project.previewImage) {
@@ -66,7 +147,7 @@ function ProjectVisualSlot({ project }: { project: ProjectCaseStudy }) {
               className={`rounded-xl px-3 py-2 border flex items-center justify-between gap-3 ${
                 node.highlight
                   ? 'bg-surface border-line-strong'
-                  : 'bg-surface/75 border-line'
+                  : 'bg-surface/80 border-line'
               }`}
             >
               <div className="flex items-baseline gap-2 min-w-0">
@@ -113,25 +194,39 @@ export function ProjectDeck({
   drawerOpen,
 }: ProjectDeckProps) {
   const [viewMode, setViewMode] = useState<'deck' | 'grid'>('deck');
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [[activeIndex, direction], setPageState] = useState<[number, number]>([0, 1]);
   const [isMobile, setIsMobile] = useState(false);
 
   const reducedMotion = useReducedMotion();
+  const { scrollTo } = useSmoothScroll();
+  const { playTick } = useMicroSfx();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
-  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const progressBarRef = useRef<HTMLDivElement | null>(null);
-
-  const currentFloatRef = useRef(0);
-  const targetFloatRef = useRef(0);
-  const activeIndexRef = useRef(0);
+  const lastFlipAtRef = useRef(0);
+  const pendingIdxRef = useRef<number | null>(null);
+  const pendingTimerRef = useRef<number | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
+  const safeIndexRef = useRef(0);
 
   const count = projects.length;
   const safeIndex = count > 0 ? clamp(activeIndex, 0, count - 1) : 0;
-  activeIndexRef.current = safeIndex;
+  safeIndexRef.current = safeIndex;
+  const activeProject = projects[safeIndex];
   const useScrollTrack = viewMode === 'deck' && count > 1 && !reducedMotion;
 
-  // Responsive offset detection (keeps peeking cards tight on phones)
+  const commitActiveIndex = useCallback(
+    (nextIdx: number) => {
+      const prev = safeIndexRef.current;
+      if (prev === nextIdx) return;
+      safeIndexRef.current = nextIdx;
+      lastFlipAtRef.current = performance.now();
+      playTick();
+      setPageState([nextIdx, nextIdx > prev ? 1 : -1]);
+    },
+    [playTick]
+  );
+
+  // Responsive offset detection (keeps peeking card rims tight on phones)
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 640);
     check();
@@ -141,172 +236,120 @@ export function ProjectDeck({
 
   // Reset active deck index cleanly on category filter switch
   useEffect(() => {
-    setActiveIndex(0);
-    currentFloatRef.current = 0;
-    targetFloatRef.current = 0;
+    setPageState([0, 1]);
+    pendingIdxRef.current = null;
+    if (pendingTimerRef.current) {
+      window.clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = null;
+    }
   }, [filterKey]);
 
-  // Apply GPU-composited horizontal deck transforms directly to card DOM nodes (60fps, zero React re-render spam)
-  const applyDeckTransforms = useCallback(
-    (floatIdx: number) => {
-      const stepX = isMobile ? 10 : 20;
-      const stepY = isMobile ? 9 : 11;
-
-      cardRefs.current.forEach((el, idx) => {
-        if (!el) return;
-        const diff = idx - floatIdx;
-
-        // Past cards already slid out sideways
-        if (diff <= -1.05) {
-          el.style.transform = 'translate3d(-118%, 0px, 0) scale(0.94) rotate(-5deg)';
-          el.style.opacity = '0';
-          el.style.zIndex = '5';
-          el.style.pointerEvents = 'none';
-          return;
-        }
-
-        // Active card smoothly sliding sideways to the LEFT as you scroll DOWN
-        if (diff < 0) {
-          const slidePct = diff * 112; // 0% -> -112%
-          const tilt = diff * 5.2; // 0deg -> -5.2deg
-          const sc = 1 + diff * 0.04;
-          const op = clamp(1 + diff * 0.85, 0, 1);
-          el.style.transform = `translate3d(${slidePct.toFixed(2)}%, 0px, 0) scale(${sc.toFixed(3)}) rotate(${tilt.toFixed(2)}deg)`;
-          el.style.opacity = op.toFixed(3);
-          el.style.zIndex = '40';
-          el.style.pointerEvents = diff > -0.35 ? 'auto' : 'none';
-          return;
-        }
-
-        // Hidden deep cards far in the stack
-        if (diff > 3.2) {
-          el.style.transform = `translate3d(${(stepX * 3).toFixed(1)}px, ${(stepY * 3).toFixed(1)}px, 0) scale(0.88)`;
-          el.style.opacity = '0';
-          el.style.zIndex = '1';
-          el.style.pointerEvents = 'none';
-          return;
-        }
-
-        // Front active (diff=0) and next 3 peeking stacked cards moving forward continuously
-        const clamped = clamp(diff, 0, 3);
-        const tx = clamped * stepX;
-        const ty = clamped * stepY;
-        const sc = 1 - clamped * 0.04;
-        const op = clamped < 0.15 ? 1 : clamp(1 - clamped * 0.19, 0.35, 1);
-        const z = Math.round(35 - clamped * 6);
-
-        el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)}) rotate(0deg)`;
-        el.style.opacity = op.toFixed(3);
-        el.style.zIndex = String(z);
-        el.style.pointerEvents = 'auto';
-      });
-
-      if (progressBarRef.current && count > 1) {
-        progressBarRef.current.style.transform = `scaleX(${clamp(floatIdx / (count - 1), 0, 1).toFixed(4)})`;
-      }
-    },
-    [count, isMobile]
-  );
-
-  // Scroll-driven RAF loop: vertical page scrolling automatically glides the card deck sideways!
+  // Passive, non-blocking scroll listener synced with Lenis — NEVER hijacks wheel events
   useEffect(() => {
-    if (!useScrollTrack) {
-      applyDeckTransforms(activeIndexRef.current);
-      return;
-    }
+    if (!useScrollTrack) return;
 
     let rafId = 0;
-    let lastDiscrete = activeIndexRef.current;
+    const MIN_FLIP_INTERVAL_MS = 95;
 
-    const getNavOffset = () => (window.innerWidth >= 1024 ? 64 : 56);
+    const getNavOffset = () => (window.innerWidth >= 1024 ? 72 : 64);
 
-    const updateTargetFromScroll = () => {
+    const syncFromScroll = () => {
+      rafId = 0;
+      if (isProgrammaticScrollRef.current) return;
+
       const track = trackRef.current;
       if (!track) return;
+
       const rect = track.getBoundingClientRect();
       const navOffset = getNavOffset();
       const stickyHeight = window.innerHeight - navOffset;
       const scrollable = Math.max(1, track.offsetHeight - stickyHeight);
       const progress = clamp((navOffset - rect.top) / scrollable, 0, 1);
-      targetFloatRef.current = progress * (count - 1);
-    };
 
-    const tick = () => {
-      const target = targetFloatRef.current;
-      const prev = currentFloatRef.current;
-      const delta = target - prev;
-      const next = Math.abs(delta) > 0.001 ? prev + delta * 0.16 : target;
-      currentFloatRef.current = next;
+      const nextIdx = clamp(Math.round(progress * (count - 1)), 0, count - 1);
+      const now = performance.now();
+      const elapsed = now - lastFlipAtRef.current;
 
-      applyDeckTransforms(next);
-
-      const discrete = clamp(Math.round(next), 0, count - 1);
-      if (discrete !== lastDiscrete) {
-        lastDiscrete = discrete;
-        setActiveIndex(discrete);
+      if (elapsed >= MIN_FLIP_INTERVAL_MS) {
+        if (pendingTimerRef.current) {
+          window.clearTimeout(pendingTimerRef.current);
+          pendingTimerRef.current = null;
+        }
+        commitActiveIndex(nextIdx);
+      } else {
+        // Clean trailing debounce so rapid wheel bursts still settle on exact target card
+        pendingIdxRef.current = nextIdx;
+        if (!pendingTimerRef.current) {
+          pendingTimerRef.current = window.setTimeout(() => {
+            pendingTimerRef.current = null;
+            if (pendingIdxRef.current !== null) {
+              commitActiveIndex(pendingIdxRef.current);
+              pendingIdxRef.current = null;
+            }
+          }, MIN_FLIP_INTERVAL_MS - elapsed);
+        }
       }
-
-      rafId = requestAnimationFrame(tick);
     };
 
-    updateTargetFromScroll();
-    applyDeckTransforms(targetFloatRef.current);
-    currentFloatRef.current = targetFloatRef.current;
-    lastDiscrete = clamp(Math.round(targetFloatRef.current), 0, count - 1);
-    setActiveIndex(lastDiscrete);
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(syncFromScroll);
+    };
 
-    window.addEventListener('scroll', updateTargetFromScroll, { passive: true });
-    window.addEventListener('resize', updateTargetFromScroll, { passive: true });
-    rafId = requestAnimationFrame(tick);
+    syncFromScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', updateTargetFromScroll);
-      window.removeEventListener('resize', updateTargetFromScroll);
-    };
-  }, [useScrollTrack, count, applyDeckTransforms]);
-
-  // Keep transforms synced when activeIndex changes in non-scroll mode (reduced motion / single card)
-  useEffect(() => {
-    if (!useScrollTrack) {
-      applyDeckTransforms(safeIndex);
-    }
-  }, [useScrollTrack, safeIndex, applyDeckTransforms]);
-
-  // Smoothly scroll window to a specific card inside the scroll track (keeps scroll, buttons & pills in sync!)
-  const scrollToCard = useCallback(
-    (targetIdx: number) => {
-      const clampedIdx = clamp(targetIdx, 0, count - 1);
-      if (!useScrollTrack || !trackRef.current) {
-        setActiveIndex(clampedIdx);
-        applyDeckTransforms(clampedIdx);
-        return;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (pendingTimerRef.current) {
+        window.clearTimeout(pendingTimerRef.current);
+        pendingTimerRef.current = null;
       }
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [useScrollTrack, count, commitActiveIndex]);
+
+  // Keep Lenis smooth scroll, Prev/Next buttons, peeking rims, and jump pills in sync
+  const scrollToCard = useCallback(
+    (targetIdx: number, explicitDir?: number) => {
+      const clampedIdx = clamp(targetIdx, 0, count - 1);
+      const prev = safeIndexRef.current;
+      if (prev !== clampedIdx) {
+        safeIndexRef.current = clampedIdx;
+        playTick();
+      }
+      setPageState([clampedIdx, explicitDir ?? (clampedIdx >= prev ? 1 : -1)]);
+      lastFlipAtRef.current = performance.now();
+
+      if (!useScrollTrack || !trackRef.current) return;
 
       const track = trackRef.current;
-      const navOffset = window.innerWidth >= 1024 ? 64 : 56;
+      const navOffset = window.innerWidth >= 1024 ? 72 : 64;
       const stickyHeight = window.innerHeight - navOffset;
       const scrollable = Math.max(1, track.offsetHeight - stickyHeight);
       const trackTopDoc = track.getBoundingClientRect().top + window.scrollY;
       const fraction = count > 1 ? clampedIdx / (count - 1) : 0;
-      const targetScrollY = trackTopDoc - navOffset + fraction * scrollable;
+      const targetScrollY = Math.max(0, trackTopDoc - navOffset + fraction * scrollable);
 
-      window.scrollTo({
-        top: targetScrollY,
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      });
+      isProgrammaticScrollRef.current = true;
+      scrollTo(targetScrollY, { offset: 0, duration: 0.72 });
+      window.setTimeout(() => {
+        isProgrammaticScrollRef.current = false;
+      }, 780);
     },
-    [count, useScrollTrack, applyDeckTransforms, reducedMotion]
+    [count, useScrollTrack, scrollTo, playTick]
   );
 
   const goNext = useCallback(() => {
     if (count <= 1) return;
-    scrollToCard((safeIndex + 1) % count);
+    scrollToCard((safeIndex + 1) % count, 1);
   }, [count, safeIndex, scrollToCard]);
 
   const goPrev = useCallback(() => {
     if (count <= 1) return;
-    scrollToCard((safeIndex - 1 + count) % count);
+    scrollToCard((safeIndex - 1 + count) % count, -1);
   }, [count, safeIndex, scrollToCard]);
 
   // Scroll only the horizontal pill strip (never hijack vertical window scroll)
@@ -343,15 +386,17 @@ export function ProjectDeck({
     }
   };
 
-  if (count === 0) return null;
+  if (count === 0 || !activeProject) return null;
 
-  // Dynamic scroll height: snappy ~36svh per transition so all cards breeze smoothly sideways as you scroll
-  const trackHeightVh = Math.min(460, Math.max(150, (count - 1) * 36 + 100));
+  const trackHeightVh = Math.min(480, Math.max(165, (count - 1) * 38 + 100));
+  const stepX = isMobile ? 10 : 18;
+  const stepY = isMobile ? 8 : 11;
+  const remainingAfter = Math.max(0, count - 1 - safeIndex);
 
   return (
     <div className="space-y-6">
       {/* ════════════════════════════════════════════════════════════════
-          DECK MODE: Scroll-Linked Sticky Horizontal Stacked Card Deck
+          DECK MODE: 3D Perspective Single-Step Spring Page-Flip Deck
          ════════════════════════════════════════════════════════════════ */}
       {viewMode === 'deck' && (
         <div
@@ -362,7 +407,7 @@ export function ProjectDeck({
           <div
             onKeyDown={handleKeyDown}
             tabIndex={0}
-            aria-label={`Scroll-linked project series deck, showing card ${safeIndex + 1} of ${count}.`}
+            aria-label={`Project series deck, showing card ${safeIndex + 1} of ${count}.`}
             className={`${
               useScrollTrack
                 ? 'sticky top-14 lg:top-16 min-h-[calc(100svh-3.5rem)] lg:min-h-[calc(100svh-4rem)] flex flex-col justify-center'
@@ -384,7 +429,7 @@ export function ProjectDeck({
                   {count > 1 && !reducedMotion && (
                     <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono text-ink-muted">
                       <ArrowDown className="w-3 h-3 text-accent" />
-                      <span>Scroll to flip cards sideways</span>
+                      <span>Scroll or use arrows to flip</span>
                     </span>
                   )}
                 </div>
@@ -392,11 +437,19 @@ export function ProjectDeck({
                 <div className="flex items-center gap-2.5">
                   {count > 1 && (
                     <div className="flex items-center gap-1.5">
+                      <span className="hidden md:inline-flex items-center gap-1 mr-1" aria-hidden="true">
+                        <kbd className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-elevated border border-line font-mono text-[10px] text-ink-muted shadow-[0_1px_0_var(--border-strong)]">
+                          ←
+                        </kbd>
+                        <kbd className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-elevated border border-line font-mono text-[10px] text-ink-muted shadow-[0_1px_0_var(--border-strong)]">
+                          →
+                        </kbd>
+                      </span>
                       <button
                         type="button"
                         onClick={goPrev}
                         aria-label="Previous project card"
-                        className="btn-press inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-line hover:border-line-strong hover:text-accent text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-accent"
+                        className="btn-press inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-line hover:border-accent/60 hover:bg-accent-soft hover:text-accent hover:shadow-[0_0_0_1px_var(--accent-soft)] text-ink cursor-pointer transition-all duration-200 focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         <ArrowLeft className="w-4 h-4" />
                       </button>
@@ -404,181 +457,202 @@ export function ProjectDeck({
                         type="button"
                         onClick={goNext}
                         aria-label="Next project card"
-                        className="btn-press inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-line hover:border-line-strong hover:text-accent text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-accent"
+                        className="btn-press inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-line hover:border-accent/60 hover:bg-accent-soft hover:text-accent hover:shadow-[0_0_0_1px_var(--accent-soft)] text-ink cursor-pointer transition-all duration-200 focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         <ArrowRight className="w-4 h-4" />
                       </button>
                     </div>
                   )}
 
-                  {/* Segmented Toggle: Deck | All Grid */}
+                  {/* Segmented Toggle: Deck | All Grid with sliding active pill */}
                   <div
                     role="group"
                     aria-label="Project layout view"
-                    className="inline-flex items-center p-1 rounded-full bg-elevated border border-line"
+                    className="relative inline-flex items-center p-1 rounded-full bg-elevated border border-line"
                   >
                     <button
                       type="button"
                       onClick={() => setViewMode('deck')}
                       aria-pressed={true}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface text-ink border border-line whitespace-nowrap cursor-pointer"
+                      className="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-ink whitespace-nowrap cursor-pointer"
                     >
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>Deck</span>
+                      <motion.span
+                        layoutId="deck-view-mode-pill"
+                        transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                        className="absolute inset-0 rounded-full bg-surface border border-line shadow-xs z-0"
+                      />
+                      <Layers className="relative z-10 w-3.5 h-3.5 text-accent" />
+                      <span className="relative z-10">Deck</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setViewMode('grid')}
                       aria-pressed={false}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-ink-muted hover:text-ink border border-transparent whitespace-nowrap cursor-pointer"
+                      className="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-ink-muted hover:text-ink whitespace-nowrap cursor-pointer"
                     >
-                      <LayoutGrid className="w-3.5 h-3.5" />
-                      <span>All Grid</span>
+                      <LayoutGrid className="relative z-10 w-3.5 h-3.5" />
+                      <span className="relative z-10">All Grid</span>
                     </button>
                   </div>
                 </div>
               </div>
 
-              {/* Scroll-Linked Layered Deck Stage */}
-              <div className="relative w-full pb-9 sm:pb-10 pr-4 sm:pr-12 lg:pr-16">
-                <div className="relative w-full grid">
-                  {projects.map((project, idx) => {
-                    const isFront = idx === safeIndex;
-                    return (
-                      <div
-                        key={project.id}
-                        ref={(el) => {
-                          cardRefs.current[idx] = el;
-                        }}
-                        style={{
-                          gridArea: '1 / 1',
-                          transformOrigin: 'top right',
-                          willChange: 'transform, opacity',
-                        }}
-                        onClick={() => {
-                          if (!isFront) {
-                            scrollToCard(idx);
-                          }
-                        }}
-                        className={`w-full max-w-full ${
-                          !isFront ? 'cursor-pointer select-none' : ''
-                        }`}
+              {/* 3D Perspective Deck Stage (perspective: 1200px, recessed Z-axis backing rims) */}
+              <div
+                style={{ perspective: reducedMotion ? undefined : '1200px' }}
+                className="relative w-full pb-8 sm:pb-9 pr-5 sm:pr-10 lg:pr-12"
+              >
+                <div
+                  style={{ transformStyle: 'preserve-3d' }}
+                  className="relative w-full grid isolate"
+                >
+                  {/* Static recessed 3D backing rim 2 (deepest along Z-axis) */}
+                  {remainingAfter >= 2 && (
+                    <div
+                      aria-hidden="true"
+                      onClick={() => scrollToCard(safeIndex + 2, 1)}
+                      style={{
+                        gridArea: '1 / 1',
+                        transform: `translate3d(${stepX * 2}px, ${stepY * 2}px, -72px) scale(0.925)`,
+                        transformOrigin: 'center left',
+                        zIndex: 10,
+                      }}
+                      className="rounded-3xl bg-elevated border border-line shadow-sm cursor-pointer transition-transform duration-300"
+                    />
+                  )}
+
+                  {/* Static recessed 3D backing rim 1 (next card silhouette — zero text bleed) */}
+                  {remainingAfter >= 1 && (
+                    <div
+                      aria-hidden="true"
+                      onClick={() => scrollToCard(safeIndex + 1, 1)}
+                      style={{
+                        gridArea: '1 / 1',
+                        transform: `translate3d(${stepX}px, ${stepY}px, -36px) scale(0.962)`,
+                        transformOrigin: 'center left',
+                        zIndex: 20,
+                      }}
+                      className="rounded-3xl bg-surface border border-line shadow-md cursor-pointer hover:border-line-strong transition-all duration-300"
+                    />
+                  )}
+
+                  {/* Active Card with Bi-Directional 3D Spring Page Flip */}
+                  <AnimatePresence initial={false} custom={direction}>
+                    <motion.div
+                      key={activeProject.id}
+                      custom={direction}
+                      variants={reducedMotion ? undefined : pageFlipVariants}
+                      initial={reducedMotion ? { opacity: 1 } : 'enter'}
+                      animate={reducedMotion ? { opacity: 1 } : 'center'}
+                      exit={reducedMotion ? { opacity: 0 } : 'exit'}
+                      style={{
+                        gridArea: '1 / 1',
+                        transformOrigin: 'center left',
+                        transformStyle: 'preserve-3d',
+                      }}
+                      className="w-full max-w-full will-change-transform"
+                    >
+                      <SpotlightCard
+                        as="article"
+                        className="group rounded-3xl bg-surface border border-line-strong shadow-xl h-full min-h-[380px] sm:min-h-[400px]"
                       >
-                        <SpotlightCard
-                          as="article"
-                          className={`group rounded-3xl bg-surface border h-full min-h-[380px] sm:min-h-[395px] shadow-sm ${
-                            isFront ? 'border-line-strong' : 'border-line'
-                          }`}
-                        >
-                          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 p-5 sm:p-8 h-full items-stretch">
-                            {/* Visual Side: 5 cols */}
-                            <div className="lg:col-span-5 flex flex-col">
-                              <ProjectVisualSlot project={project} />
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 p-5 sm:p-8 h-full items-stretch">
+                          {/* Visual Side: 5 cols */}
+                          <div className="lg:col-span-5 flex flex-col">
+                            <ProjectVisualSlot project={activeProject} />
+                          </div>
+
+                          {/* Details Side: 7 cols */}
+                          <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+                            <div className="space-y-3">
+                              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
+                                <span className="font-mono text-accent font-semibold tabular-nums">
+                                  {pad(safeIndex + 1)}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                {activeProject.liveUrl && (
+                                  <>
+                                    <LiveBadge tone="live" label="Live Demo" className="font-semibold" />
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                <span className="text-accent">{activeProject.category}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="tabular-nums">{activeProject.year}</span>
+                              </div>
+
+                              <div className="space-y-1">
+                                <h3 className="font-semibold text-xl sm:text-[1.75rem] text-ink leading-[1.1] tracking-[-0.03em]">
+                                  {activeProject.title}
+                                </h3>
+                                <p className="text-xs sm:text-sm font-medium text-ink-secondary">
+                                  {activeProject.tagline}
+                                </p>
+                              </div>
+
+                              <p className="text-xs sm:text-sm text-ink-secondary leading-[1.6] line-clamp-3">
+                                {activeProject.summary}
+                              </p>
+
+                              <ul className="space-y-1.5 text-xs sm:text-[13px] text-ink-secondary hidden sm:block">
+                                {activeProject.features.slice(0, 2).map((feat) => (
+                                  <li key={feat} className="flex items-baseline gap-2.5">
+                                    <span
+                                      className="font-mono text-xs text-accent shrink-0"
+                                      aria-hidden="true"
+                                    >
+                                      —
+                                    </span>
+                                    <span className="line-clamp-1">{feat}</span>
+                                  </li>
+                                ))}
+                              </ul>
+
+                              <p className="text-[11px] font-mono text-ink-muted pt-0.5">
+                                {activeProject.techPreview.join(' · ')}
+                              </p>
                             </div>
 
-                            {/* Details Side: 7 cols */}
-                            <div className="lg:col-span-7 flex flex-col justify-between gap-4">
-                              <div className="space-y-3">
-                                <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
-                                  <span className="font-mono text-accent font-semibold tabular-nums">
-                                    {pad(idx + 1)}
-                                  </span>
-                                  <span aria-hidden="true">·</span>
-                                  {project.liveUrl && (
-                                    <>
-                                      <span className="inline-flex items-center gap-1.5 text-live font-semibold">
-                                        <span
-                                          className="w-1.5 h-1.5 rounded-full bg-live animate-pulse"
-                                          aria-hidden="true"
-                                        />
-                                        Live Demo
-                                      </span>
-                                      <span aria-hidden="true">·</span>
-                                    </>
-                                  )}
-                                  <span className="text-accent">{project.category}</span>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="tabular-nums">{project.year}</span>
-                                </div>
-
-                                <div className="space-y-1">
-                                  <h3 className="font-semibold text-xl sm:text-[1.75rem] text-ink leading-[1.1] tracking-[-0.03em]">
-                                    {project.title}
-                                  </h3>
-                                  <p className="text-xs sm:text-sm font-medium text-ink-secondary">
-                                    {project.tagline}
-                                  </p>
-                                </div>
-
-                                <p className="text-xs sm:text-sm text-ink-secondary leading-[1.6] line-clamp-3">
-                                  {project.summary}
-                                </p>
-
-                                <ul className="space-y-1.5 text-xs sm:text-[13px] text-ink-secondary hidden sm:block">
-                                  {project.features.slice(0, 2).map((feat) => (
-                                    <li key={feat} className="flex items-baseline gap-2.5">
-                                      <span
-                                        className="font-mono text-xs text-accent shrink-0"
-                                        aria-hidden="true"
-                                      >
-                                        —
-                                      </span>
-                                      <span className="line-clamp-1">{feat}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-
-                                <p className="text-[11px] font-mono text-ink-muted pt-0.5">
-                                  {project.techPreview.join(' · ')}
-                                </p>
-                              </div>
-
-                              <div className="pt-3.5 border-t border-line flex flex-wrap items-center justify-between gap-3">
-                                <div className="flex flex-wrap items-center gap-2.5">
-                                  {project.liveUrl && (
-                                    <a
-                                      href={project.liveUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="btn-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-btn-bg text-btn-text hover:opacity-90 text-xs font-semibold whitespace-nowrap"
-                                    >
-                                      <ExternalLink className="w-3.5 h-3.5" />
-                                      <span>Live Demo</span>
-                                    </a>
-                                  )}
-
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onSelectProject(project);
-                                    }}
-                                    className="btn-press inline-flex items-center gap-1 px-4 py-2 rounded-full bg-elevated border border-line hover:border-line-strong text-ink hover:text-accent text-xs font-semibold cursor-pointer whitespace-nowrap"
+                            <div className="pt-3.5 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                {activeProject.liveUrl && (
+                                  <a
+                                    href={activeProject.liveUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-btn-bg text-btn-text hover:opacity-90 text-xs font-semibold whitespace-nowrap"
                                   >
-                                    <span>Read Case Study</span>
-                                    <ArrowUpRight className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
+                                    <ExternalLink className="w-3.5 h-3.5" />
+                                    <span>Live Demo</span>
+                                  </a>
+                                )}
 
-                                <a
-                                  href={project.githubUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  aria-label={`${project.title} GitHub repository`}
-                                  className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink whitespace-nowrap"
+                                <button
+                                  type="button"
+                                  onClick={() => onSelectProject(activeProject)}
+                                  className="btn-press inline-flex items-center gap-1 px-4 py-2 rounded-full bg-elevated border border-line hover:border-line-strong text-ink hover:text-accent text-xs font-semibold cursor-pointer whitespace-nowrap"
                                 >
-                                  <GithubIcon className="w-4 h-4" />
-                                  <span className="hidden sm:inline">Source</span>
-                                </a>
+                                  <span>Read Case Study</span>
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
+                                </button>
                               </div>
+
+                              <a
+                                href={activeProject.githubUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${activeProject.title} GitHub repository`}
+                                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink whitespace-nowrap"
+                              >
+                                <GithubIcon className="w-4 h-4" />
+                                <span className="hidden sm:inline">Source</span>
+                              </a>
                             </div>
                           </div>
-                        </SpotlightCard>
-                      </div>
-                    );
-                  })}
+                        </div>
+                      </SpotlightCard>
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
 
@@ -586,9 +660,13 @@ export function ProjectDeck({
               {count > 1 && (
                 <div className="space-y-3">
                   <div className="h-[2px] w-full rounded-full bg-line overflow-hidden">
-                    <div
-                      ref={progressBarRef}
-                      style={{ transform: 'scaleX(0)' }}
+                    <motion.div
+                      animate={{ scaleX: clamp((safeIndex + 1) / count, 0, 1) }}
+                      transition={
+                        reducedMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 320, damping: 32 }
+                      }
                       className="h-full w-full origin-left bg-accent will-change-transform"
                     />
                   </div>
@@ -645,25 +723,30 @@ export function ProjectDeck({
             <div
               role="group"
               aria-label="Project layout view"
-              className="inline-flex items-center p-1 rounded-full bg-elevated border border-line"
+              className="relative inline-flex items-center p-1 rounded-full bg-elevated border border-line"
             >
               <button
                 type="button"
                 onClick={() => setViewMode('deck')}
                 aria-pressed={false}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-ink-muted hover:text-ink border border-transparent whitespace-nowrap cursor-pointer"
+                className="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-ink-muted hover:text-ink whitespace-nowrap cursor-pointer"
               >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Deck</span>
+                <Layers className="relative z-10 w-3.5 h-3.5" />
+                <span className="relative z-10">Deck</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
                 aria-pressed={true}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface text-ink border border-line whitespace-nowrap cursor-pointer"
+                className="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-ink whitespace-nowrap cursor-pointer"
               >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>All Grid</span>
+                <motion.span
+                  layoutId="deck-view-mode-pill"
+                  transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                  className="absolute inset-0 rounded-full bg-surface border border-line shadow-xs z-0"
+                />
+                <LayoutGrid className="relative z-10 w-3.5 h-3.5 text-accent" />
+                <span className="relative z-10">All Grid</span>
               </button>
             </div>
           </div>
@@ -705,13 +788,7 @@ export function ProjectDeck({
                       <span aria-hidden="true">·</span>
                       {project.liveUrl && (
                         <>
-                          <span className="inline-flex items-center gap-1.5 text-live font-semibold">
-                            <span
-                              className="w-1.5 h-1.5 rounded-full bg-live animate-pulse"
-                              aria-hidden="true"
-                            />
-                            Live Demo
-                          </span>
+                          <LiveBadge tone="live" label="Live Demo" className="font-semibold" />
                           <span aria-hidden="true">·</span>
                         </>
                       )}

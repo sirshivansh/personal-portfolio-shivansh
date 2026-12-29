@@ -3,9 +3,10 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
-import { Download, Menu, X } from 'lucide-react';
+import { Download, Menu, Search, X } from 'lucide-react';
 import { navLinks, siteConfig } from '@/lib/data';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { SfxToggle } from '@/components/micro-sfx-provider';
 
 export function SiteNavbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -76,11 +77,13 @@ export function SiteNavbar() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 glass-nav border-b ${
-        scrolled ? 'border-line' : 'border-transparent'
+      className={`fixed top-0 left-0 right-0 z-50 border-b transition-all duration-200 ${
+        scrolled
+          ? 'glass-nav-scrolled border-line-strong'
+          : 'glass-nav border-transparent'
       }`}
     >
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 h-14 lg:h-16 flex items-center justify-between gap-8">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 h-14 lg:h-16 flex items-center justify-between gap-6">
         {/* Zone 1: Wordmark */}
         <a
           href="#home"
@@ -89,10 +92,14 @@ export function SiteNavbar() {
           {siteConfig.name}
         </a>
 
-        {/* Zone 2: Centered Navigation Links */}
+        {/* Zone 2: Centered Navigation Links inside subtle frosted capsule */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-7"
+          className={`hidden lg:flex items-center gap-1 rounded-full px-1.5 py-1 transition-all duration-200 ${
+            scrolled
+              ? 'bg-elevated/90 border border-line-strong shadow-xs'
+              : 'bg-transparent border border-transparent'
+          }`}
         >
           {navLinks.map((item) => {
             const isActive = activeId === item.id;
@@ -100,35 +107,51 @@ export function SiteNavbar() {
               <a
                 key={item.id}
                 href={item.href}
-                className={`relative py-1 text-xs font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 ${
+                className={`relative px-3.5 py-1.5 rounded-full text-xs font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'text-ink'
-                    : 'text-ink-muted hover:text-ink'
+                    ? 'text-ink font-semibold'
+                    : 'text-ink-secondary hover:text-ink'
                 }`}
               >
-                {item.label}
                 {isActive && (
                   <motion.span
-                    layoutId="apple-nav-underline"
+                    layoutId="apple-nav-pill"
                     transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                    className="absolute inset-x-0 -bottom-0.5 h-[1.5px] rounded-full bg-accent"
+                    className="absolute inset-0 rounded-full bg-surface border border-line shadow-xs z-0"
                   />
                 )}
+                <span className="relative z-10">{item.label}</span>
               </a>
             );
           })}
         </nav>
 
-        {/* Zone 3: Theme Toggle + Primary Resume Action */}
+        {/* Zone 3: Quick Cmd+K Trigger + Theme Toggle + Primary Resume Action */}
         <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('portfolio:toggle-palette'))}
+            aria-label="Open command palette (Ctrl+K or Cmd+K)"
+            title="Quick search (⌘K)"
+            className="btn-press hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-elevated border border-line hover:border-line-strong text-ink-muted hover:text-ink text-[11px] font-mono whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <Search className="w-3 h-3" aria-hidden="true" />
+            <span>⌘K</span>
+          </button>
+
+          <SfxToggle compact className="hidden lg:inline-flex" />
+
           <ThemeToggle />
 
           <Link
             href={siteConfig.resumePath}
-            className="btn-press hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-btn-bg text-btn-text hover:opacity-90 text-xs font-medium whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-accent"
+            className="cta-sheen btn-press group hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-btn-bg text-btn-text hover:opacity-95 text-xs font-medium whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Resume</span>
+            <Download
+              className="relative z-10 w-3.5 h-3.5 shrink-0 transition-transform duration-200 ease-out group-hover:translate-y-0.5"
+              aria-hidden="true"
+            />
+            <span className="relative z-10">Resume</span>
           </Link>
 
           <button

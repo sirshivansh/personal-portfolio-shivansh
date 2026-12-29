@@ -44,10 +44,35 @@ export const siteConfig = {
     'I engineer reliable backend systems, autonomous AI workflows, and production-grade web & mobile applications built on clean architecture.',
   email: 'shivanshmishraworks@gmail.com',
   github: 'https://github.com/sirshivansh',
-  linkedin: 'https://www.linkedin.com/in/',
+  linkedin: 'https://www.linkedin.com/in/shivanshconnection',
   portfolioUrl: 'https://personal-portfolio-shivansh.vercel.app',
   resumePath: '/resume',
 };
+
+export const recruiterProfile = {
+  headline: 'Open to SDE, Backend, Full-Stack & AI Internships / Graduate Roles',
+  availability: 'Available for Internships & 2027 Grad Roles · Remote / Mumbai / Hybrid',
+  summary:
+    'Computer Engineering undergraduate (B.E. ’27, University of Mumbai) specializing in Java backend architecture, resilient full-stack systems, and guarded AI workflows. Shipped 5 live web deployments, placed Top 1.6% nationally in Google & Hack2skill PromptWars (#132 / 8,000+), and earned a State-Level Aavishkar Certificate of Merit for EEG-based Explainable AI research.',
+  targetRoles: [
+    'Software Development Engineer (SDE)',
+    'Java / Backend Engineer',
+    'Full-Stack Engineer',
+    'AI Systems Engineer',
+  ],
+  coreLanguages: 'Java · TypeScript · JavaScript · Python · Kotlin · SQL',
+};
+
+// Curated highest-signal projects for /resume (ensures Java MVC/DAO, AI Systems, Live Demos, ML Research, Android & Hackathon Lead are all showcased)
+export const resumeProjectIds: string[] = [
+  'crowdsense-ai',
+  'vote-route',
+  'payrecover-ai',
+  'smart-library-system',
+  'neurolens',
+  'fitpal',
+  'secure-ai',
+];
 
 export const navLinks = [
   { id: 'about', label: 'About', href: '#about' },

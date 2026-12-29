@@ -1,7 +1,15 @@
 'use client';
 
-import { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { useRef, useState } from 'react';
+import {
+  motion,
+  useAnimationFrame,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+  useVelocity,
+} from 'framer-motion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const marqueeItems = [
@@ -13,19 +21,58 @@ const marqueeItems = [
   '5 Live Deployments',
 ];
 
+function wrap(min: number, max: number, v: number): number {
+  const rangeSize = max - min;
+  return ((((v - min) % rangeSize) + rangeSize) % rangeSize) + min;
+}
+
 export function ParallaxBanner() {
   const bannerRef = useRef<HTMLDivElement | null>(null);
+  const [hovered, setHovered] = useState(false);
   const reducedMotion = useReducedMotion();
 
-  const { scrollYProgress } = useScroll({
+  const { scrollY, scrollYProgress } = useScroll({
     target: bannerRef,
     offset: ['start end', 'end start'],
   });
 
-  // Dot-grid backdrop drifts slower than scroll speed for subtle depth
+  // Subtle vertical parallax on backdrop grid & heading
   const gridY = useTransform(scrollYProgress, [0, 1], [-36, 36]);
-  // Typographic line shifts subtly in opposite depth plane
   const copyY = useTransform(scrollYProgress, [0, 1], [16, -16]);
+
+  // Scroll-velocity-driven horizontal marquee
+  const baseX = useMotionValue(0);
+  const scrollVelocity = useVelocity(scrollY);
+  const smoothVelocity = useSpring(scrollVelocity, {
+    damping: 52,
+    stiffness: 380,
+  });
+  const velocityFactor = useTransform(smoothVelocity, [0, 1200], [0, 3.2], {
+    clamp: false,
+  });
+
+  const directionRef = useRef(1);
+  const x = useTransform(baseX, (v) => `${wrap(-50, 0, v)}%`);
+
+  useAnimationFrame((_, delta) => {
+    if (reducedMotion || hovered) return;
+    const baseSpeed = 3.6; // gentle % per second
+    const vf = velocityFactor.get();
+
+    // Reverse drift direction seamlessly when scrolling up vs. down
+    if (vf < -0.04) {
+      directionRef.current = -1;
+    } else if (vf > 0.04) {
+      directionRef.current = 1;
+    }
+
+    const dt = Math.min(delta, 64) / 1000;
+    const speedMultiplier = Math.min(Math.abs(vf), 4.5);
+    const moveBy =
+      directionRef.current * baseSpeed * (1 + speedMultiplier) * dt;
+
+    baseX.set(baseX.get() - moveBy);
+  });
 
   return (
     <section
@@ -63,9 +110,16 @@ export function ParallaxBanner() {
           </h2>
         </motion.div>
 
-        {/* Kinetic Infinite Marquee (pauses smoothly on hover) */}
-        <div className="marquee-viewport marquee-mask w-full overflow-hidden py-1">
-          <div className="marquee-track">
+        {/* Scroll-Velocity Kinetic Infinite Marquee (accelerates & reverses with scroll) */}
+        <div
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          className="marquee-mask w-full overflow-hidden py-1"
+        >
+          <motion.div
+            style={reducedMotion ? undefined : { x }}
+            className="flex w-max will-change-transform"
+          >
             {[0, 1].map((dupIdx) => (
               <div
                 key={dupIdx}
@@ -86,7 +140,7 @@ export function ParallaxBanner() {
                 ))}
               </div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

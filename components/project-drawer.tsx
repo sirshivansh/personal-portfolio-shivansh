@@ -109,14 +109,22 @@ export function ProjectDrawer({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={onClose}
-                className="btn-press inline-flex items-center justify-center w-9 h-9 rounded-full bg-elevated border border-line text-ink hover:border-line-strong cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-accent"
-                aria-label="Close case study"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <kbd
+                  aria-hidden="true"
+                  className="hidden sm:inline-flex items-center justify-center h-6 px-1.5 rounded bg-elevated border border-line font-mono text-[10px] font-medium text-ink-muted shadow-[0_1px_0_var(--border-strong)]"
+                >
+                  ESC
+                </kbd>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="btn-press inline-flex items-center justify-center w-9 h-9 rounded-full bg-elevated border border-line text-ink hover:border-line-strong cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-accent"
+                  aria-label="Close case study"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto px-6 sm:px-10 py-9 space-y-10">

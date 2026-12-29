@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, ExternalLink } from 'lucide-react';
+import { ArrowUpRight, ExternalLink } from 'lucide-react';
 import { GithubIcon } from '@/components/ui/icons';
 import {
   caseStudies,
@@ -14,14 +14,28 @@ import {
 import { ProjectDrawer } from '@/components/project-drawer';
 import { ProjectDeck } from '@/components/project-deck';
 import { SpotlightCard } from '@/components/spotlight-card';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { LiveBadge } from '@/components/live-badge';
+import { Tilt3DCard } from '@/components/tilt-3d-card';
+import { InteractivePipeline } from '@/components/interactive-pipeline';
+import { useMicroSfx } from '@/components/micro-sfx-provider';
 
 export function ProjectsSection() {
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectCaseStudy | null>(
     null
   );
-  const reducedMotion = useReducedMotion();
+  const { playTick } = useMicroSfx();
+
+  // Allow CommandPalette (⌘K) to open any project's Case Study drawer instantly
+  useEffect(() => {
+    const onOpenProject = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      const found = caseStudies.find((p) => p.id === id);
+      if (found) setSelectedProject(found);
+    };
+    window.addEventListener('portfolio:open-project', onOpenProject);
+    return () => window.removeEventListener('portfolio:open-project', onOpenProject);
+  }, []);
 
   const filtered =
     activeCategory === 'All'
@@ -36,7 +50,7 @@ export function ProjectsSection() {
   return (
     <section
       id="projects"
-      className="relative w-full py-24 sm:py-32 bg-canvas border-t border-line scroll-mt-14 lg:scroll-mt-16"
+      className="relative w-full py-24 sm:py-32 bg-canvas/86 border-t border-line scroll-mt-20"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-14">
         {/* Section Header + Smooth Spring Underline Filter Bar */}
@@ -56,7 +70,7 @@ export function ProjectsSection() {
           <div
             role="tablist"
             aria-label="Filter projects by category"
-            className="flex items-center gap-1 sm:gap-6 overflow-x-auto pb-0 border-b border-line no-scrollbar"
+            className="flex items-center gap-4 sm:gap-7 overflow-x-auto pb-0 border-b border-line no-scrollbar"
           >
             {projectCategories.map((cat) => {
               const active = activeCategory === cat;
@@ -66,12 +80,31 @@ export function ProjectsSection() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`relative pb-3.5 px-2.5 sm:px-0 text-[13px] font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-accent ${
-                    active ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                  onClick={() => {
+                    if (cat !== activeCategory) playTick();
+                    setActiveCategory(cat);
+                  }}
+                  className={`relative pb-3.5 inline-flex items-center gap-2 text-[13px] font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+                    active ? 'text-ink font-semibold' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
-                  {cat}
+                  <span
+                    aria-hidden="true"
+                    className="relative inline-flex w-2.5 h-2.5 items-center justify-center shrink-0"
+                  >
+                    {active ? (
+                      <motion.span
+                        layoutId="project-filter-dot"
+                        transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                        className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--accent)]"
+                      />
+                    ) : (
+                      <span className="text-[10px] leading-none text-ink-muted/70">
+                        ◇
+                      </span>
+                    )}
+                  </span>
+                  <span>{cat}</span>
                   {active && (
                     <motion.span
                       layoutId="project-filter-line"
@@ -91,31 +124,29 @@ export function ProjectsSection() {
             {flagships.map((project, idx) => {
               const isElevatedFeature = idx === 0;
               return (
-                <SpotlightCard
-                  key={project.id}
-                  onClick={() => setSelectedProject(project)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedProject(project);
-                    }
-                  }}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`Open full details for ${project.title}`}
-                  className={`group rounded-3xl border border-line hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-accent ${
-                    isElevatedFeature ? 'bg-elevated' : 'bg-surface'
-                  }`}
-                >
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 p-7 sm:p-10 lg:p-11 items-stretch">
-                    {/* Left: Story + Actions */}
-                    <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
-                      <div className="space-y-4">
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
-                          <span className="text-live font-semibold">
-                            Live Demo
-                          </span>
-                          <span aria-hidden="true">·</span>
+                <Tilt3DCard key={project.id} maxTilt={5} perspective={1100}>
+                  <SpotlightCard
+                    onClick={() => setSelectedProject(project)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedProject(project);
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Open full details for ${project.title}`}
+                    className={`group rounded-3xl border border-line cursor-pointer focus-visible:outline-2 focus-visible:outline-accent ${
+                      isElevatedFeature ? 'bg-elevated' : 'bg-surface'
+                    }`}
+                  >
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 p-7 sm:p-10 lg:p-11 items-stretch">
+                      {/* Left: Story + Actions */}
+                      <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
+                        <div className="space-y-4">
+                          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted transition-transform duration-300 ease-out group-hover:-translate-y-0.5">
+                            <LiveBadge tone="live" label="Live Demo" className="font-semibold" />
+                            <span aria-hidden="true">·</span>
                           <span>{project.category}</span>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">{project.year}</span>
@@ -160,10 +191,10 @@ export function ProjectsSection() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="btn-press inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-btn-bg text-btn-text hover:opacity-90 text-xs font-semibold whitespace-nowrap"
+                            className="cta-sheen btn-press group/cta inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-btn-bg text-btn-text hover:opacity-95 text-xs font-semibold whitespace-nowrap active:scale-[0.98]"
                           >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            <span>Open Live Demo</span>
+                            <ExternalLink className="relative z-10 w-3.5 h-3.5 transition-transform duration-200 ease-out group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5" />
+                            <span className="relative z-10">Open Live Demo</span>
                           </a>
                         )}
 
@@ -189,58 +220,22 @@ export function ProjectsSection() {
                     {/* Right: Editorial Preview Visual + Compact Staggered Pipeline */}
                     <div className="lg:col-span-6 flex flex-col justify-between gap-5">
                       {project.previewImage && (
-                        <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden bg-surface border border-line">
+                        <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden bg-surface border border-line shadow-sm transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-lg">
                           <img
                             src={project.previewImage}
                             alt={`${project.title} interface preview`}
                             referrerPolicy="no-referrer"
                             loading="eager"
-                            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                           />
                         </div>
                       )}
 
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
-                          <span>System Pipeline · {project.architectureFlow.length} Stages</span>
-                          <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-accent" />
-                        </div>
-
-                        <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                          {project.architectureFlow.map((node, stepIdx) => (
-                            <motion.li
-                              key={node.label}
-                              initial={reducedMotion ? undefined : { opacity: 0, y: 10 }}
-                              whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-                              viewport={{ once: true, amount: 0.35 }}
-                              transition={{
-                                duration: 0.38,
-                                delay: stepIdx * 0.05,
-                                ease: [0.16, 1, 0.3, 1],
-                              }}
-                              className={`p-2.5 rounded-xl border text-left transition-colors hover:border-line-strong hover:bg-accent-soft ${
-                                node.highlight
-                                  ? 'bg-surface border-line-strong'
-                                  : 'bg-surface/70 border-line'
-                              }`}
-                            >
-                              <div
-                                className={`font-mono text-[10px] tabular-nums mb-0.5 ${
-                                  node.highlight ? 'text-accent font-semibold' : 'text-ink-muted'
-                                }`}
-                              >
-                                0{stepIdx + 1}
-                              </div>
-                              <div className="text-[11px] font-semibold text-ink leading-tight truncate">
-                                {node.label}
-                              </div>
-                            </motion.li>
-                          ))}
-                        </ol>
-                      </div>
+                      <InteractivePipeline project={project} />
                     </div>
                   </div>
                 </SpotlightCard>
+                </Tilt3DCard>
               );
             })}
           </div>

@@ -10,7 +10,9 @@
   --bg-canvas: #FBFBFD;
   --bg-surface: #FFFFFF;
   --bg-elevated: #F4F4F6;
-  --bg-glass: rgba(251, 251, 253, 0.78);
+  --bg-glass: rgba(251, 251, 253, 0.86);
+  --bg-glass-scrolled: rgba(251, 251, 253, 0.92);
+  --nav-shadow: 0 8px 28px -12px rgba(15, 23, 42, 0.14);
   --text-primary: #0F172A;
   --text-secondary: #475569;
   --text-muted: #64748B;
@@ -31,7 +33,9 @@
   --bg-canvas: #09090B;
   --bg-surface: #111114;
   --bg-elevated: #18181C;
-  --bg-glass: rgba(9, 9, 11, 0.76);
+  --bg-glass: rgba(9, 9, 11, 0.86);
+  --bg-glass-scrolled: rgba(9, 9, 11, 0.92);
+  --nav-shadow: 0 10px 32px -10px rgba(0, 0, 0, 0.65);
   --text-primary: #F5F5F7;
   --text-secondary: #A1A1AA;
   --text-muted: #71717A;
@@ -78,9 +82,21 @@
 }
 
 html {
-  scroll-behavior: smooth;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
 }
 
 body {
@@ -124,17 +140,61 @@ a {
   scrollbar-width: none;
 }
 
-/* Frosted glass sticky navigation surface */
+/* Frosted glass sticky navigation surface — strong blur for clean separation */
 .glass-nav {
   background-color: var(--bg-glass);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+}
+
+.glass-nav-scrolled {
+  background-color: var(--bg-glass-scrolled);
+  backdrop-filter: blur(36px) saturate(210%);
+  -webkit-backdrop-filter: blur(36px) saturate(210%);
+  box-shadow: var(--nav-shadow);
 }
 
 /* Dot-grid subtle texture for Parallax Engineering Banner */
 .dot-grid-pattern {
   background-image: radial-gradient(circle, var(--dot-grid-color) 1.15px, transparent 1.15px);
   background-size: 26px 26px;
+}
+
+/* Ambient 0.2x scroll-parallax architectural hairline/dot grid (64px seamless repeat) */
+.architectural-parallax-grid {
+  background-image:
+    radial-gradient(circle, var(--dot-grid-color) 1px, transparent 1px),
+    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+  background-size: 64px 64px;
+  opacity: 0.34;
+}
+
+.dark .architectural-parallax-grid {
+  opacity: 0.28;
+}
+
+/* Soft cursor-following specular sheen + delicate cyan rim-light on hero portrait hover */
+.portrait-specular-sheen {
+  background:
+    radial-gradient(
+      340px circle at var(--sx, 50%) var(--sy, 45%),
+      rgba(56, 189, 248, 0.14),
+      rgba(255, 255, 255, 0.08) 38%,
+      transparent 70%
+    );
+  mix-blend-mode: soft-light;
+}
+
+.dark .portrait-specular-sheen {
+  background:
+    radial-gradient(
+      360px circle at var(--sx, 50%) var(--sy, 45%),
+      rgba(56, 189, 248, 0.18),
+      rgba(255, 255, 255, 0.06) 40%,
+      transparent 72%
+    );
+  mix-blend-mode: screen;
 }
 
 /* Ambient dark-mode studio spotlight behind portrait */
@@ -194,7 +254,7 @@ a {
     linear-gradient(to bottom, #09090B 0%, rgba(9, 9, 11, 0.48) 8%, rgba(9, 9, 11, 0) 19%, rgba(9, 9, 11, 0) 84%, #09090B 100%);
 }
 
-/* Cursor-tracking spotlight card overlay */
+/* Cursor-tracking spotlight surface + hairline border glow */
 .spotlight-card {
   position: relative;
   overflow: hidden;
@@ -209,20 +269,173 @@ a {
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
-    460px circle at var(--mx) var(--my),
+    420px circle at var(--mx) var(--my),
     var(--accent-soft),
-    transparent 65%
+    transparent 62%
   );
-  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 0;
 }
 
-.spotlight-card:hover::before {
+.spotlight-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    320px circle at var(--mx) var(--my),
+    var(--spotlight-border),
+    transparent 60%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 2;
+}
+
+.spotlight-card:hover::before,
+.spotlight-card:hover::after {
   opacity: 1;
 }
 
-.spotlight-card:hover {
-  border-color: var(--spotlight-border);
+/* Subtle diagonal sheen sweep for primary pill CTAs */
+.cta-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.cta-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dark .cta-sheen::after {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(56, 189, 248, 0.26) 50%,
+    transparent 80%
+  );
+}
+
+.cta-sheen:hover::after {
+  transform: translateX(120%) skewX(-18deg);
+}
+
+/* Subtle radar pulse ring for LiveBadge dots */
+@keyframes live-radar {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.75;
+  }
+  75%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.live-radar-ring {
+  animation: live-radar 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Sleek dark/light shimmer skeleton for async GitHub feed */
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.shimmer-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--text-primary) 7%, transparent);
+}
+
+.shimmer-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(15, 23, 42, 0.08) 50%,
+    transparent 100%
+  );
+  animation: shimmer-sweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dark .shimmer-skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.09) 50%,
+    transparent 100%
+  );
+}
+
+/* Crisp cyan focus halo for form inputs & custom dropdown trigger */
+.input-focus-glow {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.input-focus-glow:focus,
+.input-focus-glow:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 68%, transparent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Minimal 3-dot pulse loader inside Submit CTA */
+@keyframes dot-bounce {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.dot-pulse span {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  animation: dot-bounce 1.1s infinite ease-in-out both;
+}
+
+.dot-pulse span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.dot-pulse span:nth-child(3) {
+  animation-delay: 0.32s;
 }
 
 /* Kinetic Infinite Marquee */

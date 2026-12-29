@@ -2,8 +2,11 @@
 
 import { useState } from 'react';
 import { skillCategories } from '@/lib/data';
+import { SkillPill } from '@/components/skill-pill';
+import { useMicroSfx } from '@/components/micro-sfx-provider';
 
 export function SkillsSection() {
+  const { playTick } = useMicroSfx();
   const [activeSkill, setActiveSkill] = useState<{
     categoryId: string;
     name: string;
@@ -13,7 +16,7 @@ export function SkillsSection() {
   return (
     <section
       id="skills"
-      className="relative w-full py-24 sm:py-32 bg-surface border-t border-line scroll-mt-14 lg:scroll-mt-16"
+      className="relative w-full py-24 sm:py-32 bg-surface/86 border-t border-line scroll-mt-20"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-14">
         <div className="max-w-3xl space-y-3">
@@ -53,16 +56,18 @@ export function SkillsSection() {
                 </div>
 
                 <div className="lg:col-span-8 space-y-4">
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     {category.skills.map((skill) => {
                       const isSelected =
                         activeSkill?.categoryId === category.id &&
                         activeSkill?.name === skill.name;
                       return (
-                        <button
+                        <SkillPill
                           key={skill.name}
-                          type="button"
-                          onMouseEnter={() =>
+                          name={skill.name}
+                          context={skill.context}
+                          selected={isSelected}
+                          onEnter={() =>
                             setActiveSkill({
                               categoryId: category.id,
                               name: skill.name,
@@ -76,7 +81,8 @@ export function SkillsSection() {
                               context: skill.context,
                             })
                           }
-                          onClick={() =>
+                          onClick={() => {
+                            playTick();
                             setActiveSkill((prev) =>
                               prev?.categoryId === category.id &&
                               prev?.name === skill.name
@@ -86,23 +92,16 @@ export function SkillsSection() {
                                     name: skill.name,
                                     context: skill.context,
                                   }
-                            )
-                          }
-                          className={`relative pb-0.5 text-[15px] sm:text-base font-medium tracking-[-0.015em] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent ${
-                            isSelected
-                              ? 'text-accent underline decoration-2 underline-offset-4'
-                              : 'text-ink-secondary hover:text-ink'
-                          }`}
-                        >
-                          {skill.name}
-                        </button>
+                            );
+                          }}
+                        />
                       );
                     })}
                   </div>
 
                   <div className="min-h-[24px]">
                     {categoryActive ? (
-                      <p className="text-[13px] text-ink-secondary leading-relaxed">
+                      <p className="text-[13px] text-ink-secondary leading-relaxed transition-opacity duration-150">
                         <span className="font-semibold text-ink mr-1.5">
                           {categoryActive.name} —
                         </span>

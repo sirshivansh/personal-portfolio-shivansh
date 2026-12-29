@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
+import { SmoothScrollProvider } from '@/components/smooth-scroll-provider'
+import { MicroSfxProvider } from '@/components/micro-sfx-provider'
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -91,13 +93,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${jetbrains.variable} scroll-smooth`}
+      className={`${plusJakarta.variable} ${jetbrains.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="bg-canvas text-ink font-sans antialiased overflow-x-clip selection:bg-accent selection:text-white dark:selection:text-[#09090B]">
-        {children}
+        <MicroSfxProvider>
+          <SmoothScrollProvider>{children}</SmoothScrollProvider>
+        </MicroSfxProvider>
       </body>
     </html>
   )
