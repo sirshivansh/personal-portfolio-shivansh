@@ -53,7 +53,7 @@ export const recruiterProfile = {
   headline: 'Open to SDE, Backend, Full-Stack & AI Internships / Graduate Roles',
   availability: 'Available for Internships & 2027 Grad Roles · Remote / Mumbai / Hybrid',
   summary:
-    'Computer Engineering undergraduate (B.E. ’27, University of Mumbai) specializing in Java backend architecture, resilient full-stack systems, and guarded AI workflows. Shipped 5 live web deployments, placed Top 1.6% nationally in Google & Hack2skill PromptWars (#132 / 8,000+), and earned a State-Level Aavishkar Certificate of Merit for EEG-based Explainable AI research.',
+    'Computer Engineering undergraduate (B.E. ’27, University of Mumbai) specializing in Java backend architecture, resilient full-stack systems, and guarded AI workflows. Shipped 6 live web deployments, placed Top 1.6% nationally in Google & Hack2skill PromptWars (#132 / 8,000+), and earned a State-Level Aavishkar Certificate of Merit for EEG-based Explainable AI research.',
   targetRoles: [
     'Software Development Engineer (SDE)',
     'Java / Backend Engineer',
@@ -83,7 +83,7 @@ export const navLinks = [
 ];
 
 export const heroProof = [
-  { label: 'Live Deployments', value: '5 Apps' },
+  { label: 'Live Deployments', value: '6 Apps' },
   { label: 'Aavishkar State', value: 'Merit Award' },
   { label: 'PromptWars Rank', value: 'Top 1.6%' },
   { label: 'Based In', value: 'Mumbai, India' },
@@ -129,48 +129,93 @@ export const caseStudies: ProjectCaseStudy[] = [
   {
     id: 'crowdsense-ai',
     title: 'CrowdSense AI',
-    tagline: 'Real-time stadium crowd management digital twin',
+    tagline: '2D/3D stadium crowd intelligence digital twin',
     category: 'Full-Stack & Cloud',
     flagship: true,
-    role: 'Full-Stack Developer',
+    role: 'Full-Stack & 3D Developer',
     year: '2026',
     summary:
-      'Live stadium digital twin combining interactive SVG density heatmaps, congestion-aware evacuation pathfinding, and Chart.js predictive analytics synced over Firebase Firestore.',
+      'Stadium digital twin combining an interactive SVG map and lazy-loaded Three.js/R3F 3D scene with manual simulation controls, multi-step WRC congestion forecasting, and non-negative Dijkstra emergency routing.',
     problem:
-      'During peak stadium ingress and egress, operators struggle to interpret raw turnstile counts fast enough to spot bottlenecks or reroute crowds safely.',
+      'During peak stadium ingress and egress, operators struggle to interpret raw zone counts fast enough to spot bottlenecks or reroute crowds safely.',
     solution:
-      'Built a real-time digital twin that maps zone counts onto an interactive SVG stadium heatmap, computes evacuation paths around congested gates, and forecasts surge windows using Chart.js.',
+      'Built a decoupled 2D/3D digital twin with Start/Pause/Reset simulation controls, damped WRC 3-step forecasting with uncertainty bands, strictly non-negative Dijkstra evacuation routing, and a separate Operations Console.',
     features: [
-      'Interactive live SVG zone heatmap with dynamic density coloring',
-      'Congestion-aware evacuation route calculation around blocked gates',
-      'Real-time surge forecasting charts powered by Chart.js',
-      'Firebase Firestore live synchronization packaged in Docker on Render',
+      'Interactive 2D SVG map + lazy-loaded 3D R3F stadium twin with 4 scroll layers',
+      'Non-negative Dijkstra emergency routing with blocked-zone bypass & nearest exit search',
+      'Damped multi-step WRC crowd forecasting with uncertainty bands in Chart.js',
+      'Server-side Express 5 Vertex AI proxy, hardened Firestore rules, 82 Vitest tests & CI',
     ],
     highlights: [
       { label: 'Deployment', value: 'Live on Render' },
-      { label: 'Visualization', value: 'Interactive SVG Twin' },
-      { label: 'Routing', value: 'Evacuation Pathfinding' },
+      { label: 'Visualization', value: '2D SVG + 3D R3F Twin' },
+      { label: 'Quality', value: '82 Tests + CI' },
     ],
     architectureFlow: [
-      { label: 'Zone Telemetry', sublabel: 'Density & Gate Counts' },
-      { label: 'Express Server', sublabel: 'Node.js API & Alerts', highlight: true },
-      { label: 'Firestore Sync', sublabel: 'Real-Time State', highlight: true },
-      { label: 'Pathfinding Engine', sublabel: 'Evacuation Routing' },
-      { label: 'Digital Twin UI', sublabel: 'SVG Heatmap + Chart.js' },
+      { label: 'Demo Simulator', sublabel: 'Manual Start/Pause/Reset' },
+      { label: 'WRC Predictor', sublabel: '3-Step Forecast & Bounds', highlight: true },
+      { label: 'Dijkstra Router', sublabel: 'Non-Negative Evac Paths', highlight: true },
+      { label: 'Express 5 Proxy', sublabel: 'Vertex AI / Healthz' },
+      { label: '2D/3D Twin UI', sublabel: 'SVG · Three.js · Chart.js' },
     ],
     engineeringDecisions: [
-      'Rendered stadium sectors as lightweight interactive SVG layers instead of heavy map tiles for fast updates and crisp scaling across monitor sizes.',
-      'Paired Firebase Firestore real-time listeners with Express backend endpoints to broadcast threshold alerts without polling overhead.',
-      'Containerized the application with Docker to keep local simulations and Render cloud hosting identical.',
+      'Decoupled the 3D scroll/camera rig store (scrollRigStore) from crowd state (crowdStore) so camera transitions never reset alerts, routes, or selected zones.',
+      'Replaced negative emergency edge bonuses with non-negative non-exit zone surcharges and explicit RangeError validation to preserve Dijkstra optimality.',
+      'Lazy-loaded the Three.js / React Three Fiber bundle so the main entry stays compact (~41 kB) with an automatic WebGL fallback to the 2D SVG twin.',
     ],
     stackGroups: [
-      { group: 'Backend & Infra', items: ['Node.js', 'Express', 'Docker', 'Render'] },
-      { group: 'Data & Analytics', items: ['Firebase Firestore', 'Chart.js', 'SVG Heatmaps'] },
+      { group: 'Frontend & 3D', items: ['TypeScript', 'React', 'Three.js', 'R3F', 'Zustand', 'Chart.js'] },
+      { group: 'Backend & Infra', items: ['Vite 6', 'Express 5', 'Firebase', 'Docker', 'Render'] },
     ],
-    techPreview: ['Node.js', 'Express', 'Firestore', 'Chart.js'],
-    githubUrl: 'https://github.com/sirshivansh/crowdsense-ai-new',
+    techPreview: ['TypeScript', 'Three.js', 'R3F', 'Chart.js'],
+    githubUrl: 'https://github.com/sirshivansh/crowdsense-ai',
     liveUrl: 'https://crowdsense-ai-e3jr.onrender.com/',
     previewImage: '/images/projects/crowdsense-ai.jpg',
+  },
+  {
+    id: 'gitamala',
+    title: 'GitaMala',
+    tagline: 'Offline-first japa mala studio & Bhagavad-gita study tracker',
+    category: 'Full-Stack & Cloud',
+    flagship: true,
+    role: 'Creator & Full-Stack Developer',
+    year: '2026',
+    summary:
+      'Live Next.js & TypeScript devotional studio featuring a tactile 108-bead japa mala counter, 18-chapter Bhagavad-gita tracker (all 700 verses), shareable daily sadhana cards, and optional Supabase cloud sync.',
+    problem:
+      'Existing meditation and scripture apps often require sign-ups, clutter the screen with ads or fake counters, and lose progress when offline.',
+    solution:
+      'Built an offline-first sanctuary using localStorage persistence with optional Supabase sync, synthesized Web Audio temple bells, dual Sanskrit scripts, and high-resolution Canvas PNG daily progress card exports.',
+    features: [
+      'Tactile Tulsi mala studio (108/54/27/custom beads, auto-pace, Web Audio bell, haptics)',
+      '18-chapter Bhagavad-gita tracker covering all 700 verses with bookmarks & private notes',
+      'Multi-format (9:16, 3:4, 4:5, 1:1) Canvas PNG daily sadhana card export',
+      'Offline-first localStorage state with optional Supabase auth, rooms & leaderboards',
+    ],
+    highlights: [
+      { label: 'Deployment', value: 'Live on Vercel' },
+      { label: 'Architecture', value: 'Offline-First + Supabase' },
+      { label: 'Coverage', value: '18 Chapters · 700 Verses' },
+    ],
+    architectureFlow: [
+      { label: 'Mala / Study UI', sublabel: 'Next.js 15 + React 19' },
+      { label: 'Local Store', sublabel: 'Offline-First Persistence', highlight: true },
+      { label: 'Canvas Exporter', sublabel: '4-Format PNG Cards' },
+      { label: 'Supabase Sync', sublabel: 'Optional RLS & Presence', highlight: true },
+      { label: 'Vercel Edge', sublabel: 'Live Production Hosting' },
+    ],
+    engineeringDecisions: [
+      'Designed zero-account offline-first persistence so daily japa and verse tracking work instantaneously without requiring cloud login.',
+      'Generated daily sadhana share cards directly on HTML5 Canvas to avoid server rendering costs while supporting both Sandhya Dark and Parchment Light themes.',
+      'Built optional Supabase integration with strict RLS policies and pluggable HTTPS audio streams without bundling copyrighted texts or audio.',
+    ],
+    stackGroups: [
+      { group: 'Frontend', items: ['Next.js 15', 'React 19', 'TypeScript', 'Tailwind CSS', 'Framer Motion'] },
+      { group: 'Data & Hosting', items: ['localStorage', 'Supabase (RLS)', 'Web Audio API', 'Vercel'] },
+    ],
+    techPreview: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Supabase'],
+    githubUrl: 'https://github.com/sirshivansh/GitaMala',
+    liveUrl: 'https://gitamala.vercel.app',
   },
   {
     id: 'vote-route',
