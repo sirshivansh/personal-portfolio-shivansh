@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, GitCommit, Star, GitFork } from 'lucide-react';
+import { ArrowUpRight, GitCommit } from 'lucide-react';
 import { GithubIcon } from '@/components/ui/icons';
 import { SpotlightCard } from '@/components/spotlight-card';
 import { LiveBadge } from '@/components/live-badge';
@@ -67,7 +67,7 @@ export function GitHubActivitySection() {
               Live from GitHub.
             </h2>
             <p className="text-sm sm:text-[15px] text-ink-secondary leading-[1.6]">
-              Real-time repositories, language footprint, and recent commits pulled directly from @{siteConfig.github.split('/').pop()}.
+              Curated engineering repositories, language footprint, and recent public activity pulled directly from @{siteConfig.github.split('/').pop()}.
             </p>
           </div>
 
@@ -86,11 +86,11 @@ export function GitHubActivitySection() {
         {/* Sleek Shimmer Skeleton Loading State */}
         {loading && (
           <div className="space-y-10" aria-busy="true" aria-label="Loading live GitHub data">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-7 border-y border-line">
-              {[0, 1, 2, 3].map((i) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-7 border-y border-line">
+              {[0, 1].map((i) => (
                 <div key={i} className="space-y-2.5">
-                  <div className="h-9 w-16 rounded-lg shimmer-skeleton border border-line" />
-                  <div className="h-3 w-28 rounded shimmer-skeleton" />
+                  <div className="h-9 w-24 rounded-lg shimmer-skeleton border border-line" />
+                  <div className="h-3 w-32 rounded shimmer-skeleton" />
                 </div>
               ))}
             </div>
@@ -163,8 +163,8 @@ export function GitHubActivitySection() {
         {/* Live Data State */}
         {!loading && data && (
           <div className="space-y-10">
-            {/* Stat Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-7 border-y border-line">
+            {/* Stat Strip — Signal only (no vanity star/follower callouts) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-7 border-y border-line">
               <div className="space-y-1">
                 <div className="font-semibold text-3xl sm:text-4xl tracking-[-0.04em] text-ink tabular-nums">
                   {data.profile.publicRepos}
@@ -174,24 +174,8 @@ export function GitHubActivitySection() {
                 </div>
               </div>
               <div className="space-y-1">
-                <div className="font-semibold text-3xl sm:text-4xl tracking-[-0.04em] text-ink tabular-nums">
-                  {data.totalStars}
-                </div>
-                <div className="text-xs font-medium text-ink-muted">
-                  Total Stars
-                </div>
-              </div>
-              <div className="space-y-1">
-                <div className="font-semibold text-3xl sm:text-4xl tracking-[-0.04em] text-ink tabular-nums">
-                  {data.profile.followers}
-                </div>
-                <div className="text-xs font-medium text-ink-muted">
-                  Followers
-                </div>
-              </div>
-              <div className="space-y-1">
                 <div className="font-semibold text-lg sm:text-xl tracking-[-0.02em] text-ink leading-tight pt-1">
-                  {data.topLanguages.slice(0, 3).map((l) => l.name).join(' · ') || 'Java · TS'}
+                  {data.topLanguages.slice(0, 4).map((l) => l.name).join(' · ') || 'TypeScript · Java · Python'}
                 </div>
                 <div className="text-xs font-medium text-ink-muted">
                   Top Languages
@@ -227,15 +211,8 @@ export function GitHubActivitySection() {
                           <span className="truncate">
                             {repo.language || 'Multi-stack'}
                           </span>
-                          <span className="inline-flex items-center gap-3 shrink-0">
-                            <span className="inline-flex items-center gap-1">
-                              <Star className="w-3 h-3" />
-                              {repo.stars}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <GitFork className="w-3 h-3" />
-                              {repo.forks}
-                            </span>
+                          <span className="shrink-0">
+                            Updated {relativeTime(repo.updatedAt)}
                           </span>
                         </div>
                       </a>

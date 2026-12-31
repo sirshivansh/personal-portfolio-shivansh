@@ -1,7 +1,6 @@
 import { SiteNavbar } from '@/components/site-navbar';
 import { AmbientParallaxGrid } from '@/components/ambient-parallax-grid';
 import { HeroAboutStage } from '@/components/hero-about-stage';
-import { ParallaxBanner } from '@/components/parallax-banner';
 import { ProjectsSection } from '@/components/projects-section';
 import { SkillsSection } from '@/components/skills-section';
 import { ExperienceSection } from '@/components/experience-section';
@@ -21,7 +20,6 @@ export default function Home() {
 
       <main className="relative z-10">
         <HeroAboutStage />
-        <ParallaxBanner />
         <div className="relative">
           <AmbientParallaxGrid />
           <div className="relative z-10">

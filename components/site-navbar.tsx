@@ -6,7 +6,6 @@ import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import { Download, Menu, Search, X } from 'lucide-react';
 import { navLinks, siteConfig } from '@/lib/data';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { SfxToggle } from '@/components/micro-sfx-provider';
 
 export function SiteNavbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -138,8 +137,6 @@ export function SiteNavbar() {
             <Search className="w-3 h-3" aria-hidden="true" />
             <span>⌘K</span>
           </button>
-
-          <SfxToggle compact className="hidden lg:inline-flex" />
 
           <ThemeToggle />
 

@@ -19,7 +19,6 @@ import {
 import { GithubIcon, LinkedinIcon } from '@/components/ui/icons';
 import { LiveBadge } from '@/components/live-badge';
 import { useSmoothScroll } from '@/components/smooth-scroll-provider';
-import { useMicroSfx } from '@/components/micro-sfx-provider';
 import { caseStudies, siteConfig } from '@/lib/data';
 
 interface CommandItem {
@@ -43,7 +42,6 @@ export function CommandPalette() {
   const listRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
   const { scrollTo } = useSmoothScroll();
-  const { playTick } = useMicroSfx();
 
   const closePalette = useCallback(() => {
     setOpen(false);
@@ -197,10 +195,10 @@ export function CommandPalette() {
 
     const nav: CommandItem[] = [
       { id: 'nav-home', group: 'Navigate', label: 'Hero & Portrait', subtitle: 'Back to top', keywords: 'top home hero portrait', icon: <Compass className="w-4 h-4 text-ink-muted" />, run: () => jumpTo('#home') },
-      { id: 'nav-projects', group: 'Navigate', label: 'Selected Projects', subtitle: 'Flagships & interactive 3D deck', keywords: 'projects work demos case studies', icon: <Compass className="w-4 h-4 text-ink-muted" />, run: () => jumpTo('#projects') },
+      { id: 'nav-projects', group: 'Navigate', label: 'Selected Projects', subtitle: 'Flagship systems & case studies', keywords: 'projects work demos case studies', icon: <Compass className="w-4 h-4 text-ink-muted" />, run: () => jumpTo('#projects') },
       { id: 'nav-skills', group: 'Navigate', label: 'Skills & Toolkit', subtitle: 'Languages, backend, AI & cloud', keywords: 'skills stack java react python', icon: <Compass className="w-4 h-4 text-ink-muted" />, run: () => jumpTo('#skills') },
       { id: 'nav-experience', group: 'Navigate', label: 'Recognition & Education', subtitle: 'Awards, hackathons & B.E. ’27', keywords: 'experience awards education aavishkar promptwars', icon: <Compass className="w-4 h-4 text-ink-muted" />, run: () => jumpTo('#experience') },
-      { id: 'nav-github', group: 'Navigate', label: 'Live from GitHub', subtitle: 'Repos, stars & recent commits', keywords: 'github stats activity commits', icon: <Compass className="w-4 h-4 text-ink-muted" />, run: () => jumpTo('#github') },
+      { id: 'nav-github', group: 'Navigate', label: 'Live from GitHub', subtitle: 'Curated repos, languages & commits', keywords: 'github stats activity commits', icon: <Compass className="w-4 h-4 text-ink-muted" />, run: () => jumpTo('#github') },
       { id: 'nav-contact', group: 'Navigate', label: 'Contact & Form', subtitle: 'Message Shivansh directly', keywords: 'contact hire form message', icon: <Compass className="w-4 h-4 text-ink-muted" />, run: () => jumpTo('#contact') },
     ];
 
@@ -266,14 +264,13 @@ export function CommandPalette() {
     };
   }, [open, closePalette]);
 
-  // Focus input cleanly and play subtle opt-in tick when palette opens
+  // Focus input cleanly when palette opens
   useEffect(() => {
     if (!open) return;
     setActiveIndex(0);
-    playTick();
     const id = window.setTimeout(() => inputRef.current?.focus(), 20);
     return () => window.clearTimeout(id);
-  }, [open, playTick]);
+  }, [open]);
 
   // Clamp active index when search results shrink
   useEffect(() => {

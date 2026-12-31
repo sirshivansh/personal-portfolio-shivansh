@@ -1,11 +1,4 @@
-import Link from 'next/link';
-import { ArrowUpRight, Download, Mail } from 'lucide-react';
-import {
-  educationAndLeadership,
-  recognitionItems,
-  recruiterProfile,
-  siteConfig,
-} from '@/lib/data';
+import { educationAndLeadership, recognitionItems } from '@/lib/data';
 import { SpotlightCard } from '@/components/spotlight-card';
 import { ScrollReveal3D } from '@/components/scroll-reveal-3d';
 
@@ -97,51 +90,6 @@ export function ExperienceSection() {
             </ul>
           </div>
         </div>
-
-        {/* Recruiter Quick Brief & Instant Resume CTA */}
-        <SpotlightCard
-          as="div"
-          className="rounded-3xl bg-elevated border border-line p-7 sm:p-10"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-8 space-y-3">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-accent">
-                <span className="inline-flex items-center gap-1.5 text-live font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-live" aria-hidden="true" />
-                  Recruiter Brief
-                </span>
-                <span aria-hidden="true" className="text-ink-muted">·</span>
-                <span className="text-ink-secondary">{recruiterProfile.availability}</span>
-              </div>
-
-              <h3 className="font-semibold text-2xl sm:text-3xl tracking-[-0.03em] text-ink leading-tight text-balance">
-                {recruiterProfile.headline}
-              </h3>
-
-              <p className="text-sm text-ink-secondary leading-[1.6] max-w-[64ch]">
-                {recruiterProfile.coreLanguages} · Targeting {recruiterProfile.targetRoles.join(', ')}.
-              </p>
-            </div>
-
-            <div className="lg:col-span-4 flex flex-wrap lg:justify-end items-center gap-3">
-              <Link
-                href={siteConfig.resumePath}
-                className="btn-press inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-btn-bg text-btn-text hover:opacity-90 text-xs font-semibold whitespace-nowrap"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>View / Print Resume</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
-              <a
-                href={`mailto:${siteConfig.email}`}
-                className="btn-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface border border-line hover:border-line-strong text-ink text-xs font-medium whitespace-nowrap"
-              >
-                <Mail className="w-3.5 h-3.5" />
-                <span>Email</span>
-              </a>
-            </div>
-          </div>
-        </SpotlightCard>
       </div>
     </section>
   );

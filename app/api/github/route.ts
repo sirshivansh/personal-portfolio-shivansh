@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
+import { githubAllowlist } from '@/lib/projects';
 
 const GITHUB_USER = 'sirshivansh';
+const ALLOWLIST_ORDER = Object.keys(githubAllowlist);
 
 interface GitHubRepo {
   id: number;
@@ -34,11 +36,8 @@ export interface GitHubPayload {
   profile: {
     login: string;
     publicRepos: number;
-    followers: number;
-    following: number;
     profileUrl: string;
   };
-  totalStars: number;
   topLanguages: { name: string; count: number }[];
   repos: {
     id: number;
@@ -120,7 +119,6 @@ export async function GET() {
     const rawEvents: GitHubEvent[] = eventsRes.ok ? await eventsRes.json() : [];
 
     const ownRepos = rawRepos.filter((r) => !r.fork);
-    const totalStars = ownRepos.reduce((sum, r) => sum + (r.stargazers_count || 0), 0);
 
     const langCounts = new Map<string, number>();
     for (const r of ownRepos) {
@@ -134,25 +132,23 @@ export async function GET() {
       .sort((a, b) => b.count - a.count)
       .slice(0, 5);
 
-    const topRepos = [...ownRepos]
-      .sort((a, b) => {
-        if (b.stargazers_count !== a.stargazers_count) {
-          return b.stargazers_count - a.stargazers_count;
-        }
-        return new Date(b.pushed_at).getTime() - new Date(a.pushed_at).getTime();
-      })
-      .slice(0, 4)
-      .map((r) => ({
+    // Explicit allowlist of strongest engineering repositories with clean descriptions
+    const repoMap = new Map(ownRepos.map((r) => [r.name.toLowerCase(), r]));
+    const curatedRepos = ALLOWLIST_ORDER.map((allowName) => {
+      const r = repoMap.get(allowName.toLowerCase());
+      if (!r) return null;
+      return {
         id: r.id,
         name: r.name,
-        description: r.description || 'Engineering repository on GitHub.',
+        description: githubAllowlist[allowName].description,
         url: r.html_url,
         homepage: r.homepage || null,
         language: r.language,
         stars: r.stargazers_count,
         forks: r.forks_count,
         updatedAt: r.pushed_at || r.updated_at,
-      }));
+      };
+    }).filter((r): r is NonNullable<typeof r> => Boolean(r));
 
     const relevantTypes = new Set([
       'PushEvent',
@@ -179,13 +175,10 @@ export async function GET() {
       profile: {
         login: profile.login || GITHUB_USER,
         publicRepos: profile.public_repos ?? ownRepos.length,
-        followers: profile.followers ?? 0,
-        following: profile.following ?? 0,
         profileUrl: profile.html_url || `https://github.com/${GITHUB_USER}`,
       },
-      totalStars,
       topLanguages,
-      repos: topRepos,
+      repos: curatedRepos,
       recentActivity,
       fetchedAt: new Date().toISOString(),
     };

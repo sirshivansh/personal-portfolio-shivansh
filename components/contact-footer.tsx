@@ -3,13 +3,11 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowUpRight, Check, Mail, Send } from 'lucide-react';
-import { siteConfig } from '@/lib/data';
+import { ArrowUpRight, Check, Download, Mail, Send } from 'lucide-react';
+import { recruiterProfile, siteConfig } from '@/lib/data';
 import { CopyButton } from '@/components/copy-button';
 import { CustomSelect } from '@/components/custom-select';
 import { GlassTooltip } from '@/components/glass-tooltip';
-import { LiveMumbaiClock } from '@/components/live-mumbai-clock';
-import { SfxToggle } from '@/components/micro-sfx-provider';
 
 const TOPICS = [
   'SDE Internship',
@@ -124,29 +122,48 @@ export function ContactFooter() {
                     {siteConfig.name}
                   </p>
                   <p className="text-xs text-ink-secondary">
-                    {siteConfig.location} · Open to SDE, Backend &amp; AI Roles
+                    {recruiterProfile.availability}
                   </p>
                 </div>
               </div>
 
-              <h2 className="font-semibold text-ink text-[clamp(2.4rem,4.8vw,4rem)] leading-[1.02] tracking-[-0.045em] text-balance">
+              <h2 className="font-semibold text-ink text-[clamp(2.25rem,4.5vw,3.6rem)] leading-[1.03] tracking-[-0.04em] text-balance">
                 Let&apos;s build together.
               </h2>
 
-              <p className="text-[15px] text-ink-secondary leading-[1.6] max-w-[46ch]">
-                Available for Software Engineering, Backend, Full-Stack, and AI internships or graduate roles. Send a message right here or reach out directly.
+              <p className="text-[15px] text-ink-secondary leading-[1.6] max-w-[48ch]">
+                {recruiterProfile.headline}. {recruiterProfile.coreLanguages}.
               </p>
 
+              <div className="flex flex-wrap items-center gap-2">
+                {recruiterProfile.targetRoles.map((role) => (
+                  <span
+                    key={role}
+                    className="px-2.5 py-1 rounded-full bg-elevated border border-line text-[11px] font-mono font-medium text-ink-secondary"
+                  >
+                    {role}
+                  </span>
+                ))}
+              </div>
+
               <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href={`mailto:${siteConfig.email}`}
+                <Link
+                  href={siteConfig.resumePath}
                   className="cta-sheen btn-press group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-btn-bg text-btn-text hover:opacity-95 text-xs font-semibold whitespace-nowrap active:scale-[0.98]"
                 >
-                  <Mail className="relative z-10 w-3.5 h-3.5 transition-transform duration-200 group-hover:scale-105" />
-                  <span className="relative z-10">Direct Email</span>
-                </a>
+                  <Download className="relative z-10 w-3.5 h-3.5" />
+                  <span className="relative z-10">View / Print Resume</span>
+                </Link>
 
-                <CopyButton value={siteConfig.email} label="Copy Address" />
+                <CopyButton value={siteConfig.email} label="Copy Email" />
+
+                <a
+                  href={`mailto:${siteConfig.email}`}
+                  className="btn-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-elevated border border-line hover:border-line-strong text-ink text-xs font-medium whitespace-nowrap"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Email</span>
+                </a>
               </div>
             </div>
 
@@ -369,26 +386,15 @@ export function ContactFooter() {
           </div>
         </div>
 
-        <div className="pt-8 border-t border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-ink-muted">
-          <div className="flex flex-wrap items-center gap-3">
-            <span>{siteConfig.name}</span>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('portfolio:toggle-palette'))}
-              className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-muted hover:text-accent cursor-pointer"
-            >
-              <span>Press</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-elevated border border-line text-[10px] text-ink">⌘K</kbd>
-              <span>to jump anywhere</span>
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <SfxToggle compact className="lg:hidden" />
-            <span>© {new Date().getFullYear()} · {siteConfig.location}</span>
-            <span aria-hidden="true">·</span>
-            <LiveMumbaiClock />
-          </div>
+        <div className="pt-8 border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-ink-muted">
+          <span>© 2027 {siteConfig.name} · {siteConfig.location}</span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('portfolio:toggle-palette'))}
+            className="inline-flex items-center gap-1.5 text-ink-muted hover:text-accent cursor-pointer"
+          >
+            <kbd className="px-1.5 py-0.5 rounded bg-elevated border border-line text-[10px] text-ink">⌘K</kbd>
+          </button>
         </div>
       </div>
     </footer>

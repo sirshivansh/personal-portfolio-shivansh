@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next'
 import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 import { SmoothScrollProvider } from '@/components/smooth-scroll-provider'
-import { MicroSfxProvider } from '@/components/micro-sfx-provider'
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -18,18 +17,18 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://personal-portfolio-shivansh.vercel.app'),
-  title: 'Shivansh Mishra — Java & Full-Stack Engineer',
+  title: "Shivansh Mishra — Full-Stack, Backend & AI Systems Engineer",
   description:
-    'Portfolio of Shivansh Mishra, a Computer Engineering student (B.E. ’27) specializing in Java backend systems, autonomous AI workflows, cloud-native architecture, and Android engineering.',
+    'Portfolio of Shivansh Mishra, B.E. Computer Engineering (’27) designing fault-tolerant backend APIs, deterministic AI workflows, and interactive web applications using TypeScript, Java, Python, and PostgreSQL.',
   keywords: [
     'Shivansh Mishra',
-    'Java Developer',
     'Full-Stack Engineer',
-    'Computer Engineering',
-    'AI Systems',
-    'Backend Developer',
-    'Kotlin',
-    'AWS',
+    'Backend Engineer',
+    'AI Systems Engineer',
+    'TypeScript',
+    'Java',
+    'Python',
+    'PostgreSQL',
     'Mumbai',
   ],
   authors: [{ name: 'Shivansh Mishra' }],
@@ -37,24 +36,24 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    title: 'Shivansh Mishra — Java & Full-Stack Engineer',
+    title: "Shivansh Mishra — Full-Stack, Backend & AI Systems Engineer",
     description:
-      'Engineering reliable backend systems, autonomous AI workflows, and production-grade web & mobile applications built on clean architecture.',
+      'Fault-tolerant backend APIs, deterministic AI workflows, and interactive web applications using TypeScript, Java, Python, and PostgreSQL.',
     siteName: 'Shivansh Mishra',
     images: [
       {
         url: '/shivansh-photo.jpg',
         width: 1280,
         height: 720,
-        alt: 'Shivansh Mishra — Java & Full-Stack Engineer',
+        alt: 'Shivansh Mishra — Full-Stack, Backend & AI Systems Engineer',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Shivansh Mishra — Java & Full-Stack Engineer',
+    title: "Shivansh Mishra — Full-Stack, Backend & AI Systems Engineer",
     description:
-      'Backend systems, autonomous AI workflows, and production-grade web & mobile applications.',
+      'Fault-tolerant backend APIs, deterministic AI workflows, and interactive web applications.',
     images: ['/shivansh-photo.jpg'],
   },
   icons: {
@@ -99,9 +98,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="bg-canvas text-ink font-sans antialiased overflow-x-clip selection:bg-accent selection:text-white dark:selection:text-[#09090B]">
-        <MicroSfxProvider>
-          <SmoothScrollProvider>{children}</SmoothScrollProvider>
-        </MicroSfxProvider>
+        <SmoothScrollProvider>{children}</SmoothScrollProvider>
       </body>
     </html>
   )

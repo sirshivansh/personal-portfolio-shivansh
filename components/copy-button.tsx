@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useMicroSfx } from '@/components/micro-sfx-provider';
 
 interface CopyButtonProps {
   value: string;
@@ -18,7 +17,6 @@ export function CopyButton({
 }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
-  const { playConfirm } = useMicroSfx();
 
   useEffect(() => {
     return () => {
@@ -43,7 +41,6 @@ export function CopyButton({
       }
     }
 
-    playConfirm();
     setCopied(true);
     if (timerRef.current) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => setCopied(false), 2000);

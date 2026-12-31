@@ -2,12 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
-import { useMicroSfx } from '@/components/micro-sfx-provider';
 
 export function ThemeToggle() {
   const [dark, setDark] = useState(true);
   const [mounted, setMounted] = useState(false);
-  const { playTick } = useMicroSfx();
 
   useEffect(() => {
     setMounted(true);
@@ -15,7 +13,6 @@ export function ThemeToggle() {
   }, []);
 
   const toggle = () => {
-    playTick();
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle('dark', next);

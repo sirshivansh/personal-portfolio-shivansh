@@ -482,7 +482,7 @@ export function HeroAboutStage() {
                     {aboutContent.kicker}
                   </p>
                   <h2 className="font-semibold text-ink text-[clamp(1.85rem,3vw,2.65rem)] leading-[1.06] tracking-[-0.035em] text-balance">
-                    Systems thinking meets execution.
+                    Engineering Focus
                   </h2>
                   <p className="text-[13px] xl:text-[14px] text-ink-secondary leading-[1.6]">
                     {aboutContent.paragraphs[0]}
@@ -562,7 +562,7 @@ export function HeroAboutStage() {
                 {aboutContent.kicker}
               </p>
               <h2 className="font-semibold text-3xl tracking-[-0.03em] text-ink text-balance">
-                Systems thinking meets execution.
+                Engineering Focus
               </h2>
               <p className="text-sm text-ink-secondary leading-relaxed">
                 {aboutContent.paragraphs[0]}
@@ -767,7 +767,7 @@ export function HeroAboutStage() {
               {aboutContent.kicker}
             </p>
             <h2 className="font-semibold text-ink text-2xl sm:text-3xl leading-[1.08] tracking-[-0.035em] text-balance">
-              Systems thinking meets execution.
+              Engineering Focus
             </h2>
             {aboutContent.paragraphs.map((p) => (
               <p key={p} className="text-sm sm:text-[15px] text-ink-secondary leading-relaxed">
