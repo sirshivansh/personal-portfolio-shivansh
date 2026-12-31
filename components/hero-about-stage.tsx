@@ -391,9 +391,9 @@ export function HeroAboutStage() {
             ref={beat1Ref}
             className="pointer-events-none absolute inset-x-0 top-16 bottom-0 z-20 flex items-center"
           >
-            <div className="w-full max-w-[1440px] mx-auto px-8 xl:px-14 flex items-center justify-between gap-6">
+            <div className="w-full max-w-[1440px] mx-auto px-6 lg:px-8 xl:px-14 flex items-center justify-between gap-6">
               <div
-                className={`w-[260px] xl:w-[340px] space-y-5 ${
+                className={`w-[245px] lg:w-[265px] xl:w-[340px] min-w-0 space-y-5 ${
                   activeBeat === 1 ? 'pointer-events-auto' : 'pointer-events-none'
                 }`}
               >
@@ -438,7 +438,7 @@ export function HeroAboutStage() {
               </div>
 
               <div
-                className={`w-[240px] xl:w-[310px] space-y-5 ${
+                className={`w-[230px] lg:w-[245px] xl:w-[310px] min-w-0 space-y-5 ${
                   activeBeat === 1 ? 'pointer-events-auto' : 'pointer-events-none'
                 }`}
               >
