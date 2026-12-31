@@ -61,18 +61,22 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    if (reducedMotion) {
+    // Use native 120Hz OS momentum scrolling on touch/mobile devices (zero JS rAF overhead!)
+    const isTouchOrMobile =
+      window.innerWidth < 1024 ||
+      window.matchMedia('(pointer: coarse)').matches;
+
+    if (reducedMotion || isTouchOrMobile) {
       lenisRef.current?.destroy();
       lenisRef.current = null;
       return;
     }
 
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.09,
       smoothWheel: true,
       syncTouch: false,
       wheelMultiplier: 0.95,
-      touchMultiplier: 1.0,
       autoRaf: false,
     });
 
@@ -85,7 +89,6 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     };
     rafId = requestAnimationFrame(raf);
 
-    // Smoothly intercept all in-page hash anchor links with navbar offset
     const handleAnchorClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
         return;

@@ -17,15 +17,16 @@ import { SettlingGridCanvas } from '@/components/settling-grid-canvas';
 function drawAdaptiveFrame(
   canvas: HTMLCanvasElement,
   img: HTMLImageElement,
-  fitMode: 'fill-height' | 'mobile-cover'
+  fitMode: 'fill-height' | 'mobile-hero'
 ): boolean {
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx || !img.complete || img.naturalWidth === 0) return false;
 
   const rect = canvas.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return false;
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // Keep crisp native Retina detail up to 2.5x without excessive GPU fill cost
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   const targetW = Math.round(rect.width * dpr);
   const targetH = Math.round(rect.height * dpr);
 
@@ -38,7 +39,7 @@ function drawAdaptiveFrame(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, rect.width, rect.height);
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingQuality = fitMode === 'fill-height' ? 'high' : 'medium';
 
   const imgW = img.naturalWidth;
   const imgH = img.naturalHeight;
@@ -51,16 +52,11 @@ function drawAdaptiveFrame(
     renderH = rect.height;
     renderW = renderH * imgRatio;
   } else {
-    // Mobile dedicated middle window: fill nicely without cutting off head or leaving gaps
-    const boxRatio = rect.width / rect.height;
-    if (imgRatio > boxRatio) {
-      // Scale comfortably taller than exact letterbox while keeping head centered cleanly
-      renderH = Math.min(rect.height * 1.0, Math.max(rect.height * 0.86, (rect.width / imgRatio) * 1.8));
-      renderW = renderH * imgRatio;
-    } else {
-      renderW = rect.width;
-      renderH = renderW / imgRatio;
-    }
+    // Mobile: fill portrait height generously so head/face/expression stay large & ultra-crisp
+    renderH = Math.max(rect.height, (rect.width / imgRatio) * 1.15);
+    // Prevent excessive zoom on ultra-tall screens
+    renderH = Math.min(renderH, rect.height * 1.12);
+    renderW = renderH * imgRatio;
   }
 
   const offsetX = (rect.width - renderW) / 2;
@@ -126,6 +122,7 @@ export function HeroAboutStage() {
     if (reducedMotion) return;
 
     let rafId = 0;
+    let isHeroVisible = true;
     let lastBeat: 1 | 2 | 3 = 1;
     let hasPaintedOnce = false;
 
@@ -136,12 +133,20 @@ export function HeroAboutStage() {
       }
     };
 
+    const scheduleTick = () => {
+      if (!rafId && isHeroVisible) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
     const unsubDesktop = desktopScrollProgress.on('change', (latest) => {
       targetProgressRef.current = clamp(latest, 0, 1);
+      scheduleTick();
     });
 
     const unsubMobile = mobileScrollProgress.on('change', (latest) => {
       mobileTargetProgressRef.current = clamp(latest, 0, 1);
+      scheduleTick();
     });
 
     const handleResize = () => {
@@ -152,15 +157,19 @@ export function HeroAboutStage() {
       } else {
         mobileTargetProgressRef.current = clamp(mobileScrollProgress.get(), 0, 1);
       }
+      scheduleTick();
     };
 
     const tick = () => {
+      rafId = 0;
+      let needsMore = false;
+
       if (window.innerWidth >= 1024) {
-        // ── Desktop playback (60fps lerped)
         const target = targetProgressRef.current;
         const prev = currentProgressRef.current;
         const diff = target - prev;
-        const p = Math.abs(diff) > 0.0004 ? prev + diff * 0.16 : target;
+        const p = Math.abs(diff) > 0.0004 ? prev + diff * 0.2 : target;
+        if (Math.abs(target - p) > 0.0004) needsMore = true;
         currentProgressRef.current = p;
 
         const frameIdx = Math.round(p * (TOTAL_FRAMES - 1));
@@ -204,11 +213,12 @@ export function HeroAboutStage() {
           setActiveBeat(nextBeat);
         }
       } else {
-        // ── Mobile playback: sticky stage plays FULL 0..151 sequence smoothly!
+        // Mobile: snappy direct lerp + demand-driven rAF (sleeps completely when idle!)
         const target = mobileTargetProgressRef.current;
         const prev = mobileCurrentProgressRef.current;
         const diff = target - prev;
-        const p = Math.abs(diff) > 0.0005 ? prev + diff * 0.18 : target;
+        const p = Math.abs(diff) > 0.0008 ? prev + diff * 0.28 : target;
+        if (Math.abs(target - p) > 0.0008) needsMore = true;
         mobileCurrentProgressRef.current = p;
 
         const frameIdx = Math.round(p * (TOTAL_FRAMES - 1));
@@ -217,7 +227,7 @@ export function HeroAboutStage() {
         if (canvas && img) {
           const sizeKey = `${canvas.clientWidth}x${canvas.clientHeight}`;
           if (img !== lastMobileFrameRef.current || sizeKey !== lastMobileSizeRef.current) {
-            if (drawAdaptiveFrame(canvas, img, 'mobile-cover')) {
+            if (drawAdaptiveFrame(canvas, img, 'mobile-hero')) {
               lastMobileFrameRef.current = img;
               lastMobileSizeRef.current = sizeKey;
               markPainted();
@@ -225,18 +235,15 @@ export function HeroAboutStage() {
           }
         }
 
-        // Hairline sequence progress bar
         if (mobileProgressBarRef.current) {
           mobileProgressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
         }
 
-        // Scroll cue fades gently after the sequence begins
         if (mobileHintRef.current) {
           const hintOpacity = 1 - smoothstep(0.05, 0.22, p);
           mobileHintRef.current.style.opacity = hintOpacity.toFixed(3);
         }
 
-        // Mobile Beat 1 (CTAs + pitch) visible at start, fades cleanly as user scrubs
         const mb1 = 1 - smoothstep(0.30, 0.48, p);
         if (mobileBeat1Ref.current) {
           mobileBeat1Ref.current.style.opacity = mb1.toFixed(3);
@@ -244,7 +251,6 @@ export function HeroAboutStage() {
           mobileBeat1Ref.current.style.pointerEvents = mb1 > 0.25 ? 'auto' : 'none';
         }
 
-        // Mobile Beat 2 (Key proof strip) fades in smoothly as animation finishes
         const mb2 = smoothstep(0.62, 0.80, p);
         if (mobileBeat2Ref.current) {
           mobileBeat2Ref.current.style.opacity = mb2.toFixed(3);
@@ -253,8 +259,23 @@ export function HeroAboutStage() {
         }
       }
 
-      rafId = requestAnimationFrame(tick);
+      if (needsMore && isHeroVisible) {
+        rafId = requestAnimationFrame(tick);
+      }
     };
+
+    const homeEl = document.getElementById('home');
+    const io =
+      homeEl && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              isHeroVisible = entry.isIntersecting;
+              if (isHeroVisible) scheduleTick();
+            },
+            { rootMargin: '100px' }
+          )
+        : null;
+    if (io && homeEl) io.observe(homeEl);
 
     targetProgressRef.current = clamp(desktopScrollProgress.get(), 0, 1);
     currentProgressRef.current = targetProgressRef.current;
@@ -262,10 +283,11 @@ export function HeroAboutStage() {
     mobileCurrentProgressRef.current = mobileTargetProgressRef.current;
 
     window.addEventListener('resize', handleResize, { passive: true });
-    rafId = requestAnimationFrame(tick);
+    scheduleTick();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      io?.disconnect();
       unsubDesktop();
       unsubMobile();
       window.removeEventListener('resize', handleResize);
@@ -287,7 +309,7 @@ export function HeroAboutStage() {
       }
     }
     if (mobileCanvasRef.current && window.innerWidth < 1024) {
-      if (drawAdaptiveFrame(mobileCanvasRef.current, f0, 'mobile-cover')) {
+      if (drawAdaptiveFrame(mobileCanvasRef.current, f0, 'mobile-hero')) {
         lastMobileFrameRef.current = f0;
         lastMobileSizeRef.current = `${mobileCanvasRef.current.clientWidth}x${mobileCanvasRef.current.clientHeight}`;
         painted = true;
@@ -342,11 +364,11 @@ export function HeroAboutStage() {
 
           <div className="pointer-events-none absolute inset-x-0 top-16 bottom-0 z-10 flex items-end justify-center overflow-hidden">
             <div className="relative h-full aspect-[16/9] max-w-none shrink-0">
-              <div className="relative w-full h-full portrait-edge-mask">
+              <div className="relative w-full h-full">
                 <img
                   src={frameZeroUrl}
                   alt={siteConfig.name}
-                  className="w-full h-full object-cover object-bottom brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04] select-none"
+                  className="w-full h-full object-cover object-bottom select-none"
                   draggable={false}
                   style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
                 />
@@ -354,14 +376,13 @@ export function HeroAboutStage() {
                   <canvas
                     ref={desktopCanvasRef}
                     aria-hidden="true"
-                    className="absolute inset-0 w-full h-full brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04]"
+                    className="absolute inset-0 w-full h-full"
                     style={{ opacity: canvasPainted ? 1 : 0 }}
                   />
                 )}
               </div>
-
-              <div className="pointer-events-none absolute inset-0 portrait-dissolve-light dark:hidden" />
-              <div className="pointer-events-none absolute inset-0 hidden dark:block portrait-dissolve-dark" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 portrait-bottom-fade-light dark:hidden" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 hidden dark:block portrait-bottom-fade-dark" />
             </div>
           </div>
 
@@ -623,27 +644,25 @@ export function HeroAboutStage() {
               </p>
             </div>
 
-            {/* Dedicated Middle Portrait Window — full 0..151 sequence plays unobstructed! */}
-            <div className="pointer-events-none relative z-10 flex-1 min-h-[220px] w-full overflow-hidden my-1">
-              <div className="relative w-full h-full portrait-edge-mask-mobile">
-                <img
-                  src={frameZeroUrl}
-                  alt={siteConfig.name}
-                  className="w-full h-full object-cover object-top sm:object-center brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04] select-none"
-                  draggable={false}
-                  style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
+            {/* Dedicated Middle Portrait Window — pure transparent studio cutout, zero GPU mask/filter cost! */}
+            <div className="pointer-events-none relative z-10 flex-1 min-h-[240px] w-full overflow-hidden my-1">
+              <img
+                src={frameZeroUrl}
+                alt={siteConfig.name}
+                className="w-full h-full object-cover object-top select-none"
+                draggable={false}
+                style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
+              />
+              {!reducedMotion && (
+                <canvas
+                  ref={mobileCanvasRef}
+                  className="absolute inset-0 w-full h-full"
+                  style={{ opacity: canvasPainted ? 1 : 0 }}
+                  aria-hidden="true"
                 />
-                {!reducedMotion && (
-                  <canvas
-                    ref={mobileCanvasRef}
-                    className="absolute inset-0 w-full h-full brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04]"
-                    style={{ opacity: canvasPainted ? 1 : 0 }}
-                    aria-hidden="true"
-                  />
-                )}
-              </div>
-              <div className="pointer-events-none absolute inset-0 portrait-dissolve-mobile-light dark:hidden" />
-              <div className="pointer-events-none absolute inset-0 hidden dark:block portrait-dissolve-mobile-dark" />
+              )}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 portrait-bottom-fade-light dark:hidden" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 hidden dark:block portrait-bottom-fade-dark" />
             </div>
 
             {/* Bottom Interactive Band — below the portrait, swaps CTAs -> Key Proof as sequence finishes */}

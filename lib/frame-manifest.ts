@@ -1,7 +1,7 @@
 export const TOTAL_FRAMES = 152;
 export const FRAME_PATH = '/frames/';
 export const FRAME_PREFIX = 'ezgif-frame-';
-export const FRAME_EXT = '.jpg';
+export const FRAME_EXT = '.webp';
 
 export function getFrameUrl(index: number): string {
   const clamped = Math.max(1, Math.min(TOTAL_FRAMES, Math.floor(index) + 1));

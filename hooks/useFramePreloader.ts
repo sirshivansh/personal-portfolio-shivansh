@@ -18,6 +18,21 @@ export function useFramePreloader(enabled = true) {
     let isCancelled = false;
     let idleTimer: number | undefined;
 
+    // Helper: decode off main thread when supported so scrubbing never hitches
+    const attachDecoded = (idx: number, img: HTMLImageElement, onDone?: () => void) => {
+      const finish = () => {
+        if (isCancelled) return;
+        imagesRef.current.set(idx, img);
+        onDone?.();
+      };
+
+      if (typeof img.decode === 'function') {
+        img.decode().then(finish).catch(finish);
+      } else {
+        finish();
+      }
+    };
+
     // 1. Always load Frame 0 immediately with top priority for instant first paint
     const frame0 = new Image();
     frame0.decoding = 'async';
@@ -26,8 +41,7 @@ export function useFramePreloader(enabled = true) {
 
     const markFrame0 = () => {
       if (isCancelled) return;
-      imagesRef.current.set(0, frame0);
-      setFirstFrameReady(true);
+      attachDecoded(0, frame0, () => setFirstFrameReady(true));
     };
 
     if (frame0.complete && frame0.naturalWidth > 0) {
@@ -39,7 +53,6 @@ export function useFramePreloader(enabled = true) {
       };
     }
 
-    // Detect bandwidth / viewport profile to dramatically cut mobile payload
     const nav = navigator as Navigator & { connection?: NetworkInformationLike };
     const connection = nav.connection;
     const isSaveData = Boolean(connection?.saveData);
@@ -47,7 +60,6 @@ export function useFramePreloader(enabled = true) {
     const isSlowNetwork = effectiveType === 'slow-2g' || effectiveType === '2g';
     const isMobileViewport = window.innerWidth < 1024;
 
-    // Skip background sequence preload entirely on Save-Data or 2G networks
     if (isSaveData || isSlowNetwork) {
       return () => {
         isCancelled = true;
@@ -60,17 +72,21 @@ export function useFramePreloader(enabled = true) {
       const remaining: number[] = [];
 
       if (isMobileViewport) {
-        // Mobile optimization: load only every 8th keyframe (~19 frames instead of 151 = ~87% smaller!)
-        for (let i = 8; i < TOTAL_FRAMES; i += 8) remaining.push(i);
+        // Mobile: two-pass HD loading!
+        // Pass 1: every 4th frame (38 frames) for instant full-range scrubbing
+        for (let i = 4; i < TOTAL_FRAMES; i += 4) remaining.push(i);
+        // Pass 2: fill every 2nd frame (+38 = 76 crisp HD WebP frames -> 4x smoother than before!)
+        for (let i = 2; i < TOTAL_FRAMES; i += 4) remaining.push(i);
+        if (!remaining.includes(TOTAL_FRAMES - 1)) remaining.push(TOTAL_FRAMES - 1);
       } else {
-        // Desktop: prioritize every 4th frame for instant scrub responsiveness, then fill gaps
+        // Desktop: every 4th frame first for immediate scrub, then fill all remaining 152 frames
         for (let i = 4; i < TOTAL_FRAMES; i += 4) remaining.push(i);
         for (let i = 1; i < TOTAL_FRAMES; i++) {
           if (i % 4 !== 0) remaining.push(i);
         }
       }
 
-      const CONCURRENCY = isMobileViewport ? 2 : 4;
+      const CONCURRENCY = isMobileViewport ? 4 : 6;
       let cursor = 0;
 
       const loadNext = () => {
@@ -82,8 +98,7 @@ export function useFramePreloader(enabled = true) {
 
         img.onload = () => {
           if (!isCancelled) {
-            imagesRef.current.set(idx, img);
-            loadNext();
+            attachDecoded(idx, img, loadNext);
           }
         };
 
@@ -99,8 +114,7 @@ export function useFramePreloader(enabled = true) {
       }
     };
 
-    // Defer background preload slightly after first paint so JS/images/fonts stay snappy
-    idleTimer = window.setTimeout(startBackgroundPreload, isMobileViewport ? 450 : 200);
+    idleTimer = window.setTimeout(startBackgroundPreload, isMobileViewport ? 120 : 100);
 
     return () => {
       isCancelled = true;
