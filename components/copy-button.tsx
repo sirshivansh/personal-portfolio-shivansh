@@ -50,6 +50,7 @@ export function CopyButton({
     <span className="relative inline-flex">
       <button
         type="button"
+        data-cursor={copied ? 'COPIED ✓' : 'COPY'}
         onClick={handleCopy}
         aria-live="polite"
         aria-label={copied ? 'Address copied to clipboard' : `${label}: ${value}`}

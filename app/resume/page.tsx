@@ -6,6 +6,7 @@ import { ArrowLeft, Check, Copy, ExternalLink, Printer } from 'lucide-react';
 import {
   caseStudies,
   educationAndLeadership,
+  moreRepositories,
   recognitionItems,
   recruiterProfile,
   resumeProjectIds,
@@ -109,7 +110,7 @@ export default function ResumePage() {
               <h1 className="font-bold text-3xl sm:text-[2.15rem] tracking-[-0.03em] text-[#0F172A] leading-none">
                 {siteConfig.name}
               </h1>
-              <span className="text-[11px] font-mono text-[#0071E3] font-medium">
+              <span className="text-[11px] font-mono text-[#2563EB] font-medium">
                 {siteConfig.location} · Graduating 2027
               </span>
             </div>
@@ -121,7 +122,7 @@ export default function ResumePage() {
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] font-mono text-[#475569] pt-1">
               <a
                 href={`mailto:${siteConfig.email}`}
-                className="hover:text-[#0071E3] hover:underline"
+                className="hover:text-[#2563EB] hover:underline"
               >
                 {siteConfig.email}
               </a>
@@ -130,7 +131,7 @@ export default function ResumePage() {
                 href={siteConfig.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#0071E3] hover:underline"
+                className="hover:text-[#2563EB] hover:underline"
               >
                 github.com/sirshivansh
               </a>
@@ -139,7 +140,7 @@ export default function ResumePage() {
                 href={siteConfig.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#0071E3] hover:underline"
+                className="hover:text-[#2563EB] hover:underline"
               >
                 linkedin.com/in/shivanshconnection
               </a>
@@ -148,7 +149,7 @@ export default function ResumePage() {
                 href={siteConfig.portfolioUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#0071E3] hover:underline"
+                className="hover:text-[#2563EB] hover:underline"
               >
                 {getShortUrl(siteConfig.portfolioUrl)}
               </a>
@@ -161,7 +162,7 @@ export default function ResumePage() {
 
           {/* Summary */}
           <section className="space-y-1.5 break-inside-avoid">
-            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#0071E3] border-b border-[#0F172A]/12 pb-1">
+            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#2563EB] border-b border-[#0F172A]/12 pb-1">
               Summary
             </h2>
             <p className="text-[12.5px] sm:text-[13px] text-[#334155] leading-[1.55]">
@@ -175,7 +176,7 @@ export default function ResumePage() {
 
           {/* Education */}
           <section className="space-y-1.5 break-inside-avoid">
-            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#0071E3] border-b border-[#0F172A]/12 pb-1">
+            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#2563EB] border-b border-[#0F172A]/12 pb-1">
               Education
             </h2>
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
@@ -199,7 +200,7 @@ export default function ResumePage() {
 
           {/* Technical Skills */}
           <section className="space-y-1.5 break-inside-avoid">
-            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#0071E3] border-b border-[#0F172A]/12 pb-1">
+            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#2563EB] border-b border-[#0F172A]/12 pb-1">
               Technical Skills
             </h2>
             <div className="space-y-1 text-[12px] leading-[1.5]">
@@ -216,7 +217,7 @@ export default function ResumePage() {
 
           {/* Curated Engineering Projects */}
           <section className="space-y-3.5">
-            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#0071E3] border-b border-[#0F172A]/12 pb-1">
+            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#2563EB] border-b border-[#0F172A]/12 pb-1">
               Selected Engineering Projects
             </h2>
             <div className="space-y-4">
@@ -243,7 +244,7 @@ export default function ResumePage() {
                       href={p.githubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 text-[#0F172A] hover:text-[#0071E3] hover:underline font-medium"
+                      className="inline-flex items-center gap-0.5 text-[#0F172A] hover:text-[#2563EB] hover:underline font-medium"
                     >
                       <span>GitHub</span>
                       <ExternalLink className="w-2.5 h-2.5 no-print" />
@@ -276,7 +277,7 @@ export default function ResumePage() {
 
           {/* Honors, Research & Hackathons */}
           <section className="space-y-2.5 break-inside-avoid">
-            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#0071E3] border-b border-[#0F172A]/12 pb-1">
+            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#2563EB] border-b border-[#0F172A]/12 pb-1">
               Honors, Research &amp; Hackathons
             </h2>
             <div className="space-y-2">
@@ -289,7 +290,7 @@ export default function ResumePage() {
                         — {item.subtitle}
                       </span>
                     </span>
-                    <span className="font-mono text-[11px] text-[#0071E3] font-medium shrink-0">
+                    <span className="font-mono text-[11px] text-[#2563EB] font-medium shrink-0">
                       {item.metric} ({item.period})
                     </span>
                   </div>
@@ -299,13 +300,31 @@ export default function ResumePage() {
             </div>
           </section>
 
-          {/* Leadership */}
+          {/* Leadership & Open Source */}
           <section className="space-y-1.5 break-inside-avoid">
-            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#0071E3] border-b border-[#0F172A]/12 pb-1">
-              Leadership &amp; Campus Activities
+            <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#2563EB] border-b border-[#0F172A]/12 pb-1">
+              Leadership &amp; Additional Open Source
             </h2>
             <p className="text-[12px] text-[#334155] leading-[1.5]">
+              <span className="font-semibold text-[#0F172A]">Campus Roles: </span>
               {educationAndLeadership.roles.join(' · ')}
+            </p>
+            <p className="text-[12px] text-[#334155] leading-[1.5]">
+              <span className="font-semibold text-[#0F172A]">More Code: </span>
+              {moreRepositories.map((r, i) => (
+                <span key={r.name}>
+                  {i > 0 ? ' · ' : ''}
+                  <a
+                    href={r.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#0F172A] hover:text-[#2563EB] hover:underline"
+                  >
+                    {r.name}
+                  </a>{' '}
+                  <span className="text-[#64748B]">({r.detail})</span>
+                </span>
+              ))}
             </p>
           </section>
         </article>

@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowUpRight, Check, Download, Mail, Send } from 'lucide-react';
-import { recruiterProfile, siteConfig } from '@/lib/data';
+import { ArrowUpRight, Check, Mail, Send } from 'lucide-react';
+import { siteConfig } from '@/lib/data';
 import { CopyButton } from '@/components/copy-button';
 import { CustomSelect } from '@/components/custom-select';
 import { GlassTooltip } from '@/components/glass-tooltip';
+import { LiveMumbaiClock } from '@/components/live-mumbai-clock';
+import { SfxToggle } from '@/components/micro-sfx-provider';
 
 const TOPICS = [
   'SDE Internship',
@@ -30,6 +32,11 @@ export function ContactFooter() {
     topic: string;
     mailtoUrl: string;
   } | null>(null);
+  const [currentYear, setCurrentYear] = useState<number>(2026);
+
+  useEffect(() => {
+    setCurrentYear(new Date().getFullYear());
+  }, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -102,13 +109,48 @@ export function ContactFooter() {
   return (
     <footer
       id="contact"
-      className="relative w-full pt-14 sm:pt-24 lg:pt-32 pb-10 sm:pb-12 bg-surface border-t border-line scroll-mt-20"
+      className="relative w-full pt-24 sm:pt-32 pb-12 bg-surface border-t border-line scroll-mt-20 overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-12 sm:space-y-20">
+      {/* Subtle warm opposite-accent horizon glow rising from footer base */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[420px] opacity-80"
+        style={{
+          background:
+            'radial-gradient(ellipse 65% 75% at 50% 105%, var(--accent-soft) 0%, transparent 72%)',
+        }}
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 space-y-20">
+        {/* Bold Editorial Finale Statement */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-12 border-b border-line">
+          <div className="space-y-3 max-w-3xl">
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-accent">
+              Available · 2027 Cohort &amp; Internships
+            </p>
+            <h2 className="font-display font-semibold text-ink text-[clamp(2.8rem,7vw,5.75rem)] leading-[0.95] tracking-[-0.045em] text-balance">
+              Let&apos;s build something{' '}
+              <span className="accent-gradient-text">that lasts.</span>
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0 pb-1">
+            <a
+              href={`mailto:${siteConfig.email}`}
+              className="cta-sheen btn-press group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-btn-bg text-btn-text hover:opacity-95 text-xs sm:text-sm font-semibold whitespace-nowrap active:scale-[0.98]"
+            >
+              <Mail className="relative z-10 w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
+              <span className="relative z-10">Direct Email</span>
+            </a>
+
+            <CopyButton value={siteConfig.email} label="Copy Address" />
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Left Column: Intro + Hairline Directory */}
           <div className="lg:col-span-6 space-y-8">
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div className="flex items-center gap-4">
                 <div className="relative w-14 h-14 rounded-full overflow-hidden bg-elevated ring-1 ring-line-strong shrink-0">
                   <img
@@ -122,49 +164,14 @@ export function ContactFooter() {
                     {siteConfig.name}
                   </p>
                   <p className="text-xs text-ink-secondary">
-                    {recruiterProfile.availability}
+                    {siteConfig.location} · Open to SDE, Backend &amp; AI Roles
                   </p>
                 </div>
               </div>
 
-              <h2 className="font-semibold text-ink text-[clamp(2.25rem,4.5vw,3.6rem)] leading-[1.03] tracking-[-0.04em] text-balance">
-                Let&apos;s build together.
-              </h2>
-
-              <p className="text-[15px] text-ink-secondary leading-[1.6] max-w-[48ch]">
-                {recruiterProfile.headline}. {recruiterProfile.coreLanguages}.
+              <p className="text-[15px] text-ink-secondary leading-[1.65] max-w-[46ch]">
+                Available for Software Engineering, Backend, Full-Stack, and AI internships or graduate roles. Send a message right here or reach out directly through any channel below.
               </p>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {recruiterProfile.targetRoles.map((role) => (
-                  <span
-                    key={role}
-                    className="px-2.5 py-1 rounded-full bg-elevated border border-line text-[11px] font-mono font-medium text-ink-secondary"
-                  >
-                    {role}
-                  </span>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  href={siteConfig.resumePath}
-                  className="cta-sheen btn-press group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-btn-bg text-btn-text hover:opacity-95 text-xs font-semibold whitespace-nowrap active:scale-[0.98]"
-                >
-                  <Download className="relative z-10 w-3.5 h-3.5" />
-                  <span className="relative z-10">View / Print Resume</span>
-                </Link>
-
-                <CopyButton value={siteConfig.email} label="Copy Email" />
-
-                <a
-                  href={`mailto:${siteConfig.email}`}
-                  className="btn-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-elevated border border-line hover:border-line-strong text-ink text-xs font-medium whitespace-nowrap"
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>Email</span>
-                </a>
-              </div>
             </div>
 
             <div className="divide-y divide-line border-y border-line">
@@ -208,7 +215,7 @@ export function ContactFooter() {
           </div>
 
           {/* Right Column: Working On-Page Recruiter Contact Form */}
-          <div className="lg:col-span-6 rounded-3xl bg-elevated border border-line p-5 sm:p-8 lg:p-9">
+          <div className="lg:col-span-6 rounded-3xl bg-elevated border border-line p-7 sm:p-9">
             <AnimatePresence mode="wait">
               {submittedData ? (
                 <motion.div
@@ -386,15 +393,36 @@ export function ContactFooter() {
           </div>
         </div>
 
-        <div className="pt-8 border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-ink-muted">
-          <span>© 2027 {siteConfig.name} · {siteConfig.location}</span>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('portfolio:toggle-palette'))}
-            className="inline-flex items-center gap-1.5 text-ink-muted hover:text-accent cursor-pointer"
-          >
-            <kbd className="px-1.5 py-0.5 rounded bg-elevated border border-line text-[10px] text-ink">⌘K</kbd>
-          </button>
+        <div className="pt-8 border-t border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-ink-muted">
+          <div className="flex flex-wrap items-center gap-3">
+            <span>{siteConfig.name}</span>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('portfolio:toggle-palette'))}
+              className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-muted hover:text-accent cursor-pointer"
+            >
+              <span>Press</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-elevated border border-line text-[10px] text-ink">⌘K</kbd>
+              <span>to jump anywhere</span>
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SfxToggle compact className="lg:hidden" />
+            <span>© {currentYear} · {siteConfig.location}</span>
+            <span aria-hidden="true">·</span>
+            <LiveMumbaiClock />
+          </div>
+        </div>
+
+        {/* Oversized Editorial Floor Wordmark */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none -mb-8 sm:-mb-12 pt-4 text-center overflow-hidden"
+        >
+          <span className="block font-bold uppercase tracking-[-0.06em] leading-[0.82] text-[clamp(4rem,16vw,14rem)] text-ink/[0.045] dark:text-ink/[0.055]">
+            SHIVANSH
+          </span>
         </div>
       </div>
     </footer>

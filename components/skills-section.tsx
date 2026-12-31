@@ -1,97 +1,170 @@
 'use client';
 
-import { ArrowUpRight } from 'lucide-react';
-import { skillDomains } from '@/lib/data';
-import { useSmoothScroll } from '@/components/smooth-scroll-provider';
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { skillCategories } from '@/lib/data';
+import { SpotlightCard } from '@/components/spotlight-card';
+import { useMicroSfx } from '@/components/micro-sfx-provider';
 
 export function SkillsSection() {
-  const { scrollTo } = useSmoothScroll();
-
-  const handleOpenProject = (projectId: string) => {
-    const target = document.getElementById('projects');
-    if (target) {
-      scrollTo(target, { offset: -72, duration: 0.75 });
-    }
-    window.setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('portfolio:open-project', { detail: projectId }));
-    }, 180);
-  };
+  const { playTick } = useMicroSfx();
+  const [activeSkill, setActiveSkill] = useState<{
+    categoryId: string;
+    name: string;
+    context: string;
+  } | null>(null);
 
   return (
     <section
       id="skills"
-      className="relative w-full py-14 sm:py-24 lg:py-32 bg-surface/86 border-t border-line scroll-mt-20"
+      className="relative w-full py-24 sm:py-32 bg-surface/86 border-t border-line scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10 sm:space-y-14">
-        <div className="max-w-3xl space-y-3">
-          <p className="text-[13px] font-medium text-accent">
-            Skills &amp; Engineering Matrix
-          </p>
-          <h2 className="font-semibold text-ink text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.03] tracking-[-0.04em] text-balance">
-            Core stack, backed by shipped systems.
-          </h2>
-          <p className="text-[15px] sm:text-base text-ink-secondary leading-[1.6] max-w-[60ch]">
-            Organized by engineering domain. Proof links open the exact case study or repository where each technology runs.
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-14">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-2xl space-y-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-accent">
+              Technical Capabilities
+            </p>
+            <h2 className="font-semibold text-ink text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.03] tracking-[-0.04em] text-balance">
+              Tools chosen for clarity.
+            </h2>
+          </div>
+          <p className="text-sm sm:text-[15px] text-ink-secondary leading-[1.6] max-w-[42ch]">
+            Hover or select any technology inside the capability matrix to see exactly where it ships in production.
           </p>
         </div>
 
-        {/* 2x2 Scannable Engineering Matrix */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {skillDomains.map((domain, idx) => (
-            <div
-              key={domain.id}
-              className="rounded-2xl bg-canvas border border-line p-6 sm:p-8 flex flex-col justify-between gap-6"
-            >
-              <div className="space-y-2 border-b border-line pb-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-ink">
-                    {domain.title}
-                  </h3>
-                  <span className="font-mono text-xs text-ink-muted tabular-nums">
-                    0{idx + 1}
-                  </span>
-                </div>
-                <p className="text-[13px] text-ink-secondary leading-relaxed">
-                  {domain.description}
-                </p>
-              </div>
+        {/* Architectural 2×2 Capability Matrix (replaces flat pill clutter) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {skillCategories.map((category, idx) => {
+            const categoryActive =
+              activeSkill && activeSkill.categoryId === category.id
+                ? activeSkill
+                : null;
 
-              <ul className="divide-y divide-line/70">
-                {domain.items.map((item) => (
-                  <li
-                    key={item.name}
-                    className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5"
-                  >
-                    <span className="text-sm font-medium text-ink">
-                      {item.name}
+            return (
+              <SpotlightCard
+                key={category.id}
+                className="rounded-3xl bg-elevated/65 border border-line p-7 sm:p-9 flex flex-col justify-between gap-7"
+              >
+                <div className="space-y-6">
+                  <div className="flex items-start justify-between gap-4 border-b border-line pb-5">
+                    <div className="space-y-1.5">
+                      <span className="font-mono text-[11px] text-accent font-semibold tabular-nums">
+                        0{idx + 1} / 0{skillCategories.length}
+                      </span>
+                      <h3 className="text-xl sm:text-2xl font-semibold tracking-[-0.025em] text-ink">
+                        {category.title}
+                      </h3>
+                      <p className="text-xs sm:text-[13px] text-ink-secondary leading-relaxed max-w-[44ch]">
+                        {category.description}
+                      </p>
+                    </div>
+                    <span className="font-mono text-[10px] text-ink-muted tabular-nums shrink-0 pt-1">
+                      {category.skills.length} items
                     </span>
+                  </div>
 
-                    {item.projectLabel && item.projectId && (
-                      <button
-                        type="button"
-                        onClick={() => handleOpenProject(item.projectId!)}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent-soft text-accent hover:bg-accent hover:text-white text-[11px] font-mono font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-accent"
-                      >
-                        <span>→ {item.projectLabel}</span>
-                      </button>
-                    )}
+                  {/* Clean typographic ledger grid (no chunky pill soup) */}
+                  <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1">
+                    {category.skills.map((skill) => {
+                      const isSelected =
+                        activeSkill?.categoryId === category.id &&
+                        activeSkill?.name === skill.name;
 
-                    {item.projectLabel && !item.projectId && item.externalUrl && (
-                      <a
-                        href={item.externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-elevated border border-line text-ink-secondary hover:text-accent hover:border-accent/50 text-[11px] font-mono font-medium transition-colors whitespace-nowrap"
+                      return (
+                        <li key={skill.name}>
+                          <button
+                            type="button"
+                            onMouseEnter={() =>
+                              setActiveSkill({
+                                categoryId: category.id,
+                                name: skill.name,
+                                context: skill.context,
+                              })
+                            }
+                            onFocus={() =>
+                              setActiveSkill({
+                                categoryId: category.id,
+                                name: skill.name,
+                                context: skill.context,
+                              })
+                            }
+                            onClick={() => {
+                              playTick();
+                              setActiveSkill((prev) =>
+                                prev?.categoryId === category.id &&
+                                prev?.name === skill.name
+                                  ? null
+                                  : {
+                                      categoryId: category.id,
+                                      name: skill.name,
+                                      context: skill.context,
+                                    }
+                              );
+                            }}
+                            aria-pressed={isSelected}
+                            className={`group/item w-full py-2 border-b text-left flex items-center justify-between gap-2 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${
+                              isSelected
+                                ? 'border-accent text-ink'
+                                : 'border-line/70 text-ink-secondary hover:border-line-strong hover:text-ink'
+                            }`}
+                          >
+                            <span
+                              className={`text-[13px] tracking-[-0.01em] truncate ${
+                                isSelected ? 'font-semibold text-ink' : 'font-medium'
+                              }`}
+                            >
+                              {skill.name}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 transition-all duration-150 ${
+                                isSelected
+                                  ? 'bg-accent scale-100 shadow-[0_0_8px_var(--accent)]'
+                                  : 'bg-line-strong scale-75 opacity-0 group-hover/item:opacity-100 group-hover/item:bg-accent/70'
+                              }`}
+                            />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                {/* Live bottom engineering context strip */}
+                <div className="min-h-[44px] pt-3 border-t border-line flex items-center">
+                  <AnimatePresence mode="wait" initial={false}>
+                    {categoryActive ? (
+                      <motion.p
+                        key={categoryActive.name}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                        className="text-[12.5px] sm:text-[13px] text-ink-secondary leading-snug"
                       >
-                        <span>→ {item.projectLabel}</span>
-                        <ArrowUpRight className="w-3 h-3" />
-                      </a>
+                        <span className="font-mono text-[11px] font-semibold text-accent uppercase tracking-[0.04em] mr-2">
+                          {categoryActive.name}
+                        </span>
+                        <span>{categoryActive.context}</span>
+                      </motion.p>
+                    ) : (
+                      <motion.p
+                        key="idle"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="font-mono text-[11px] text-ink-muted/80"
+                      >
+                        Select any capability above to inspect usage context.
+                      </motion.p>
                     )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+                  </AnimatePresence>
+                </div>
+              </SpotlightCard>
+            );
+          })}
         </div>
       </div>
     </section>

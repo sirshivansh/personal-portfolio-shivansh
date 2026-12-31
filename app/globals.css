@@ -4,52 +4,61 @@
 @import 'shadcn/tailwind.css';
 
 /* ════════════════════════════════════════════════════════════════
-   STRICT SEMANTIC DESIGN TOKENS (LIGHT & DARK MODE)
+   70-20-10 ELECTRIC OBSIDIAN COLOR SYSTEM (DARK-FIRST + LIGHT PARITY)
+   70% Dominant Base   · Midnight Obsidian (#05070E) / Cool Paper (#F5F7FB)
+   20% Structural Layer· Slate Carbon (#0C101C/#13192B) & Hairline Borders
+   10% Signature Accent· Electric Blue (#3B82F6), Cyan (#22D3EE) & Violet (#8B5CF6)
    ════════════════════════════════════════════════════════════════ */
 :root {
-  --bg-canvas: #FBFBFD;
+  --bg-canvas: #F5F7FB;
   --bg-surface: #FFFFFF;
-  --bg-elevated: #F4F4F6;
-  --bg-glass: rgba(251, 251, 253, 0.86);
-  --bg-glass-scrolled: rgba(251, 251, 253, 0.92);
-  --nav-shadow: 0 8px 28px -12px rgba(15, 23, 42, 0.14);
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
+  --bg-elevated: #EAF0F8;
+  --bg-glass: rgba(245, 247, 251, 0.84);
+  --bg-glass-scrolled: rgba(245, 247, 251, 0.94);
+  --nav-shadow: 0 10px 32px -14px rgba(15, 23, 42, 0.14);
+  --text-primary: #0B1120;
+  --text-secondary: #3E4C63;
   --text-muted: #64748B;
   --border-subtle: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(15, 23, 42, 0.22);
-  --accent: #0071E3;
-  --accent-hover: #005BB5;
-  --accent-soft: rgba(0, 113, 227, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.2);
+  /* Electric Blue / Cyan / Violet triad calibrated for WCAG AA light parity */
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-cyan: #0891B2;
+  --accent-violet: #7C3AED;
+  --accent-soft: rgba(37, 99, 235, 0.09);
   --status-live: #059669;
-  --btn-primary-bg: #0F172A;
-  --btn-primary-text: #FFFFFF;
-  --spotlight-border: rgba(0, 113, 227, 0.28);
-  --dot-grid-color: rgba(15, 23, 42, 0.08);
-  --backdrop-scrim: rgba(15, 23, 42, 0.44);
+  --btn-primary-bg: #0B1120;
+  --btn-primary-text: #F8FAFC;
+  --spotlight-border: rgba(37, 99, 235, 0.36);
+  --dot-grid-color: rgba(15, 23, 42, 0.085);
+  --backdrop-scrim: rgba(11, 17, 32, 0.48);
 }
 
 .dark {
-  --bg-canvas: #09090B;
-  --bg-surface: #111114;
-  --bg-elevated: #18181C;
-  --bg-glass: rgba(9, 9, 11, 0.86);
-  --bg-glass-scrolled: rgba(9, 9, 11, 0.92);
-  --nav-shadow: 0 10px 32px -10px rgba(0, 0, 0, 0.65);
-  --text-primary: #F5F5F7;
-  --text-secondary: #A1A1AA;
-  --text-muted: #71717A;
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.22);
+  --bg-canvas: #05070E;
+  --bg-surface: #0C101C;
+  --bg-elevated: #13192B;
+  --bg-glass: rgba(5, 7, 14, 0.82);
+  --bg-glass-scrolled: rgba(5, 7, 14, 0.93);
+  --nav-shadow: 0 14px 38px -12px rgba(0, 0, 0, 0.82);
+  --text-primary: #F8FAFC;
+  --text-secondary: #9AA8C1;
+  --text-muted: #6B7A96;
+  --border-subtle: rgba(148, 163, 184, 0.11);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  /* Electric Cyan-Blue primary with subtle Violet atmospheric accent */
   --accent: #38BDF8;
   --accent-hover: #7DD3FC;
-  --accent-soft: rgba(56, 189, 248, 0.14);
+  --accent-cyan: #22D3EE;
+  --accent-violet: #8B5CF6;
+  --accent-soft: rgba(56, 189, 248, 0.12);
   --status-live: #34D399;
-  --btn-primary-bg: #F5F5F7;
-  --btn-primary-text: #09090B;
-  --spotlight-border: rgba(56, 189, 248, 0.34);
-  --dot-grid-color: rgba(255, 255, 255, 0.08);
-  --backdrop-scrim: rgba(0, 0, 0, 0.66);
+  --btn-primary-bg: #F8FAFC;
+  --btn-primary-text: #05070E;
+  --spotlight-border: rgba(56, 189, 248, 0.46);
+  --dot-grid-color: rgba(148, 163, 184, 0.095);
+  --backdrop-scrim: rgba(2, 4, 9, 0.78);
 }
 
 @theme inline {
@@ -64,6 +73,8 @@
   --color-line-strong: var(--border-strong);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-cyan: var(--accent-cyan);
+  --color-accent-violet: var(--accent-violet);
   --color-accent-soft: var(--accent-soft);
   --color-live: var(--status-live);
   --color-btn-bg: var(--btn-primary-bg);
@@ -73,6 +84,7 @@
   --color-foreground: var(--text-primary);
   --color-border: var(--border-subtle);
   --color-muted-foreground: var(--text-muted);
+  --font-display: var(--font-bricolage), var(--font-jakarta), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
 }
@@ -174,12 +186,12 @@ a {
   opacity: 0.28;
 }
 
-/* Soft cursor-following specular sheen + delicate cyan rim-light on hero portrait hover */
+/* Soft cursor-following specular sheen (electric blue/cyan whisper) */
 .portrait-specular-sheen {
   background:
     radial-gradient(
       340px circle at var(--sx, 50%) var(--sy, 45%),
-      rgba(56, 189, 248, 0.14),
+      rgba(37, 99, 235, 0.1),
       rgba(255, 255, 255, 0.08) 38%,
       transparent 70%
     );
@@ -190,30 +202,50 @@ a {
   background:
     radial-gradient(
       360px circle at var(--sx, 50%) var(--sy, 45%),
-      rgba(56, 189, 248, 0.18),
-      rgba(255, 255, 255, 0.06) 40%,
+      rgba(56, 189, 248, 0.14),
+      rgba(139, 92, 246, 0.06) 40%,
       transparent 72%
     );
   mix-blend-mode: screen;
 }
 
-/* Ambient dark-mode studio spotlight behind portrait */
+/* Ambient dark-mode studio spotlight behind portrait (subtle blue + violet atmospheric depth) */
 .portrait-spotlight-dark {
-  background: radial-gradient(
-    ellipse at 50% 45%,
-    rgba(56, 189, 248, 0.10) 0%,
-    rgba(24, 24, 28, 0.55) 42%,
-    transparent 72%
-  );
+  background:
+    radial-gradient(
+      ellipse 52% 48% at 50% 42%,
+      rgba(56, 189, 248, 0.095) 0%,
+      rgba(139, 92, 246, 0.055) 38%,
+      transparent 74%
+    );
 }
 
-/* Subtle bottom seam fade for transparent studio cutout portraits */
-.portrait-bottom-fade-light {
-  background: linear-gradient(to bottom, rgba(251, 251, 253, 0) 0%, #FBFBFD 100%);
+/* Clean cutout mode: soft bottom edge feather only — zero dark ring or white halo over subject */
+.portrait-edge-mask {
+  mask-image: linear-gradient(to bottom, #000 0%, #000 84%, rgba(0, 0, 0, 0.45) 95%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, rgba(0, 0, 0, 0.45) 95%, transparent 100%);
 }
 
-.portrait-bottom-fade-dark {
-  background: linear-gradient(to bottom, rgba(9, 9, 11, 0) 0%, #09090B 100%);
+.portrait-edge-mask-mobile {
+  mask-image: linear-gradient(to bottom, #000 0%, #000 84%, rgba(0, 0, 0, 0.48) 95%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, rgba(0, 0, 0, 0.48) 95%, transparent 100%);
+}
+
+/* Soft bottom seam melt synced to --bg-canvas */
+.portrait-dissolve-light {
+  background: linear-gradient(to bottom, rgba(245, 247, 251, 0) 76%, rgba(245, 247, 251, 0.55) 92%, #F5F7FB 100%);
+}
+
+.portrait-dissolve-dark {
+  background: linear-gradient(to bottom, rgba(5, 7, 14, 0) 76%, rgba(5, 7, 14, 0.6) 92%, #05070E 100%);
+}
+
+.portrait-dissolve-mobile-light {
+  background: linear-gradient(to bottom, rgba(245, 247, 251, 0) 78%, rgba(245, 247, 251, 0.55) 93%, #F5F7FB 100%);
+}
+
+.portrait-dissolve-mobile-dark {
+  background: linear-gradient(to bottom, rgba(5, 7, 14, 0) 78%, rgba(5, 7, 14, 0.6) 93%, #05070E 100%);
 }
 
 /* Cursor-tracking spotlight surface + hairline border glow */
@@ -293,13 +325,114 @@ a {
   background: linear-gradient(
     115deg,
     transparent 20%,
-    rgba(56, 189, 248, 0.26) 50%,
+    rgba(56, 189, 248, 0.28) 50%,
     transparent 80%
   );
 }
 
+/* Expressive display headings use Bricolage Grotesque */
+h1, h2 {
+  font-family: var(--font-display);
+}
+
+.accent-gradient-text {
+  background: linear-gradient(110deg, var(--accent) 0%, var(--accent-cyan) 48%, var(--accent-violet) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 .cta-sheen:hover::after {
   transform: translateX(120%) skewX(-18deg);
+}
+
+/* Rotating conic electric-blue/cyan border-beam for primary magnetic CTA */
+@property --beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes border-beam-spin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+.cta-border-beam {
+  position: relative;
+  isolation: isolate;
+}
+
+.cta-border-beam::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 210deg,
+    var(--accent) 280deg,
+    var(--accent-cyan) 325deg,
+    var(--accent-violet) 350deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: -1;
+  transition: opacity 220ms ease;
+  animation: border-beam-spin 3.8s linear infinite;
+}
+
+.cta-border-beam:hover::before {
+  opacity: 1;
+  animation-duration: 2.1s;
+}
+
+/* SVG Bezier data pulse dash animation */
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+.constellation-pulse {
+  stroke-dasharray: 7 41;
+  animation: flow-dash 2.2s linear infinite;
+}
+
+@keyframes subtle-pulse-dot {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+}
+
+.subtle-pulse-dot {
+  animation: subtle-pulse-dot 2s ease-in-out infinite;
+}
+
+/* Editorial outline stroke text for opposing kinetic marquee */
+.marquee-outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--text-primary) 26%, transparent);
+  transition: color 220ms ease, -webkit-text-stroke-color 220ms ease;
+}
+
+.marquee-outline-text:hover {
+  color: var(--accent);
+  -webkit-text-stroke-color: var(--accent);
 }
 
 /* Subtle radar pulse ring for LiveBadge dots */

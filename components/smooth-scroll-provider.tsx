@@ -9,7 +9,13 @@ import {
   type ReactNode,
 } from 'react';
 import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 interface SmoothScrollContextValue {
   scrollTo: (target: string | number | HTMLElement, options?: { offset?: number; duration?: number }) => void;
@@ -61,34 +67,31 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    // Use native 120Hz OS momentum scrolling on touch/mobile devices (zero JS rAF overhead!)
-    const isTouchOrMobile =
-      window.innerWidth < 1024 ||
-      window.matchMedia('(pointer: coarse)').matches;
-
-    if (reducedMotion || isTouchOrMobile) {
+    if (reducedMotion) {
       lenisRef.current?.destroy();
       lenisRef.current = null;
       return;
     }
 
     const lenis = new Lenis({
-      lerp: 0.09,
+      lerp: 0.085,
       smoothWheel: true,
       syncTouch: false,
-      wheelMultiplier: 0.95,
+      wheelMultiplier: 0.94,
+      touchMultiplier: 1.0,
       autoRaf: false,
     });
 
     lenisRef.current = lenis;
+    lenis.on('scroll', ScrollTrigger.update);
 
-    let rafId = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
+    const onTicker = (time: number) => {
+      lenis.raf(time * 1000);
     };
-    rafId = requestAnimationFrame(raf);
+    gsap.ticker.add(onTicker);
+    gsap.ticker.lagSmoothing(0);
 
+    // Smoothly intercept all in-page hash anchor links with navbar offset
     const handleAnchorClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
         return;
@@ -112,7 +115,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     document.addEventListener('click', handleAnchorClick);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      gsap.ticker.remove(onTicker);
       document.removeEventListener('click', handleAnchorClick);
       lenis.destroy();
       lenisRef.current = null;

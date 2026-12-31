@@ -1,7 +1,16 @@
 import type { Metadata, Viewport } from 'next'
-import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google'
+import Script from 'next/script'
+import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 import { SmoothScrollProvider } from '@/components/smooth-scroll-provider'
+import { MicroSfxProvider } from '@/components/micro-sfx-provider'
+import { CursorAura } from '@/components/cursor-aura'
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-bricolage',
+})
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -17,18 +26,18 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://personal-portfolio-shivansh.vercel.app'),
-  title: "Shivansh Mishra — Full-Stack, Backend & AI Systems Engineer",
+  title: 'Shivansh Mishra — Java & Full-Stack Engineer',
   description:
-    'Portfolio of Shivansh Mishra, B.E. Computer Engineering (’27) designing fault-tolerant backend APIs, deterministic AI workflows, and interactive web applications using TypeScript, Java, Python, and PostgreSQL.',
+    'Portfolio of Shivansh Mishra, a Computer Engineering student (B.E. ’27) specializing in Java backend systems, autonomous AI workflows, cloud-native architecture, and Android engineering.',
   keywords: [
     'Shivansh Mishra',
+    'Java Developer',
     'Full-Stack Engineer',
-    'Backend Engineer',
-    'AI Systems Engineer',
-    'TypeScript',
-    'Java',
-    'Python',
-    'PostgreSQL',
+    'Computer Engineering',
+    'AI Systems',
+    'Backend Developer',
+    'Kotlin',
+    'AWS',
     'Mumbai',
   ],
   authors: [{ name: 'Shivansh Mishra' }],
@@ -36,24 +45,24 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    title: "Shivansh Mishra — Full-Stack, Backend & AI Systems Engineer",
+    title: 'Shivansh Mishra — Java & Full-Stack Engineer',
     description:
-      'Fault-tolerant backend APIs, deterministic AI workflows, and interactive web applications using TypeScript, Java, Python, and PostgreSQL.',
+      'Engineering reliable backend systems, autonomous AI workflows, and production-grade web & mobile applications built on clean architecture.',
     siteName: 'Shivansh Mishra',
     images: [
       {
         url: '/shivansh-photo.jpg',
         width: 1280,
         height: 720,
-        alt: 'Shivansh Mishra — Full-Stack, Backend & AI Systems Engineer',
+        alt: 'Shivansh Mishra — Java & Full-Stack Engineer',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: "Shivansh Mishra — Full-Stack, Backend & AI Systems Engineer",
+    title: 'Shivansh Mishra — Java & Full-Stack Engineer',
     description:
-      'Fault-tolerant backend APIs, deterministic AI workflows, and interactive web applications.',
+      'Backend systems, autonomous AI workflows, and production-grade web & mobile applications.',
     images: ['/shivansh-photo.jpg'],
   },
   icons: {
@@ -68,8 +77,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: 'light dark',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FBFBFD' },
-    { media: '(prefers-color-scheme: dark)', color: '#09090B' },
+    { media: '(prefers-color-scheme: light)', color: '#F5F7FB' },
+    { media: '(prefers-color-scheme: dark)', color: '#05070E' },
   ],
 }
 
@@ -92,13 +101,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${jetbrains.variable}`}
+      className={`${bricolage.variable} ${plusJakarta.variable} ${jetbrains.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
-      <body className="bg-canvas text-ink font-sans antialiased overflow-x-clip selection:bg-accent selection:text-white dark:selection:text-[#09090B]">
-        <SmoothScrollProvider>{children}</SmoothScrollProvider>
+      <body className="bg-canvas text-ink font-sans antialiased overflow-x-clip selection:bg-accent selection:text-white dark:selection:text-[#05070E]">
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
+        <MicroSfxProvider>
+          <CursorAura />
+          <SmoothScrollProvider>{children}</SmoothScrollProvider>
+        </MicroSfxProvider>
       </body>
     </html>
   )
