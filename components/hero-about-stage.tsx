@@ -17,7 +17,7 @@ import { SettlingGridCanvas } from '@/components/settling-grid-canvas';
 function drawAdaptiveFrame(
   canvas: HTMLCanvasElement,
   img: HTMLImageElement,
-  fitMode: 'fill-height' | 'contain-bottom'
+  fitMode: 'fill-height' | 'mobile-cover'
 ): boolean {
   const ctx = canvas.getContext('2d');
   if (!ctx || !img.complete || img.naturalWidth === 0) return false;
@@ -51,13 +51,15 @@ function drawAdaptiveFrame(
     renderH = rect.height;
     renderW = renderH * imgRatio;
   } else {
+    // Mobile dedicated middle window: fill nicely without cutting off head or leaving gaps
     const boxRatio = rect.width / rect.height;
     if (imgRatio > boxRatio) {
+      // Scale comfortably taller than exact letterbox while keeping head centered cleanly
+      renderH = Math.min(rect.height * 1.0, Math.max(rect.height * 0.86, (rect.width / imgRatio) * 1.8));
+      renderW = renderH * imgRatio;
+    } else {
       renderW = rect.width;
       renderH = renderW / imgRatio;
-    } else {
-      renderH = rect.height;
-      renderW = renderH * imgRatio;
     }
   }
 
@@ -82,7 +84,7 @@ export function HeroAboutStage() {
   const { firstFrameReady, getBestFrame } = useFramePreloader(!reducedMotion);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const mobileHeroRef = useRef<HTMLElement | null>(null);
+  const mobileStageRef = useRef<HTMLDivElement | null>(null);
   const desktopCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mobileCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -90,8 +92,16 @@ export function HeroAboutStage() {
   const beat2Ref = useRef<HTMLDivElement | null>(null);
   const beat3Ref = useRef<HTMLDivElement | null>(null);
 
+  const mobileBeat1Ref = useRef<HTMLDivElement | null>(null);
+  const mobileBeat2Ref = useRef<HTMLDivElement | null>(null);
+  const mobileProgressBarRef = useRef<HTMLDivElement | null>(null);
+  const mobileHintRef = useRef<HTMLDivElement | null>(null);
+
   const currentProgressRef = useRef(0);
   const targetProgressRef = useRef(0);
+  const mobileCurrentProgressRef = useRef(0);
+  const mobileTargetProgressRef = useRef(0);
+
   const lastDesktopFrameRef = useRef<HTMLImageElement | null>(null);
   const lastMobileFrameRef = useRef<HTMLImageElement | null>(null);
   const lastDesktopSizeRef = useRef('');
@@ -100,15 +110,16 @@ export function HeroAboutStage() {
   const [activeBeat, setActiveBeat] = useState<1 | 2 | 3>(1);
   const [canvasPainted, setCanvasPainted] = useState(false);
 
-  // Sync smoothly with Lenis via Framer Motion useScroll
+  // Desktop sticky track (0 -> 1 across 260svh)
   const { scrollYProgress: desktopScrollProgress } = useScroll({
     target: stageRef,
     offset: ['start start', 'end end'],
   });
 
+  // Mobile sticky track (0 -> 1 across 260svh so EVERY frame 0..151 plays completely before releasing!)
   const { scrollYProgress: mobileScrollProgress } = useScroll({
-    target: mobileHeroRef,
-    offset: ['start start', 'end start'],
+    target: mobileStageRef,
+    offset: ['start start', 'end end'],
   });
 
   useEffect(() => {
@@ -130,42 +141,28 @@ export function HeroAboutStage() {
     });
 
     const unsubMobile = mobileScrollProgress.on('change', (latest) => {
-      if (window.innerWidth < 1024) {
-        const mobileP = clamp(latest, 0, 1);
-        const frameIdx = Math.round(mobileP * (TOTAL_FRAMES - 1));
-        const img = getBestFrame(frameIdx);
-        const canvas = mobileCanvasRef.current;
-        if (canvas && img) {
-          const sizeKey = `${canvas.clientWidth}x${canvas.clientHeight}`;
-          if (img !== lastMobileFrameRef.current || sizeKey !== lastMobileSizeRef.current) {
-            if (drawAdaptiveFrame(canvas, img, 'contain-bottom')) {
-              lastMobileFrameRef.current = img;
-              lastMobileSizeRef.current = sizeKey;
-              markPainted();
-            }
-          }
-        }
-      }
+      mobileTargetProgressRef.current = clamp(latest, 0, 1);
     });
 
     const handleResize = () => {
-      // Force crisp redraw on next tick after viewport resize
       lastDesktopSizeRef.current = '';
       lastMobileSizeRef.current = '';
       if (window.innerWidth >= 1024) {
         targetProgressRef.current = clamp(desktopScrollProgress.get(), 0, 1);
+      } else {
+        mobileTargetProgressRef.current = clamp(mobileScrollProgress.get(), 0, 1);
       }
     };
 
     const tick = () => {
-      const target = targetProgressRef.current;
-      const prev = currentProgressRef.current;
-      const diff = target - prev;
-      const p = Math.abs(diff) > 0.0004 ? prev + diff * 0.16 : target;
-      currentProgressRef.current = p;
-
-      // Desktop scroll-driven portrait image-sequence playback (60fps, zero redraw waste)
       if (window.innerWidth >= 1024) {
+        // ── Desktop playback (60fps lerped)
+        const target = targetProgressRef.current;
+        const prev = currentProgressRef.current;
+        const diff = target - prev;
+        const p = Math.abs(diff) > 0.0004 ? prev + diff * 0.16 : target;
+        currentProgressRef.current = p;
+
         const frameIdx = Math.round(p * (TOTAL_FRAMES - 1));
         const img = getBestFrame(frameIdx);
         const canvas = desktopCanvasRef.current;
@@ -179,44 +176,90 @@ export function HeroAboutStage() {
             }
           }
         }
-      }
 
-      // Beat 1: Hero text fades out gently across scroll
-      const b1 = 1 - smoothstep(0.18, 0.34, p);
-      if (beat1Ref.current) {
-        beat1Ref.current.style.opacity = b1.toFixed(3);
-        beat1Ref.current.style.transform = `translate3d(0, ${(-p * 52 - smoothstep(0.18, 0.36, p) * 16).toFixed(1)}px, 0)`;
-      }
+        const b1 = 1 - smoothstep(0.18, 0.34, p);
+        if (beat1Ref.current) {
+          beat1Ref.current.style.opacity = b1.toFixed(3);
+          beat1Ref.current.style.transform = `translate3d(0, ${(-p * 52 - smoothstep(0.18, 0.36, p) * 16).toFixed(1)}px, 0)`;
+        }
 
-      // Beat 2: About
-      const b2In = smoothstep(0.30, 0.44, p);
-      const b2Out = 1 - smoothstep(0.60, 0.72, p);
-      const b2 = b2In * b2Out;
-      if (beat2Ref.current) {
-        beat2Ref.current.style.opacity = b2.toFixed(3);
-        const y2 = (1 - b2In) * 28 - (1 - b2Out) * 24;
-        beat2Ref.current.style.transform = `translate3d(0, ${y2.toFixed(1)}px, 0)`;
-      }
+        const b2In = smoothstep(0.30, 0.44, p);
+        const b2Out = 1 - smoothstep(0.60, 0.72, p);
+        const b2 = b2In * b2Out;
+        if (beat2Ref.current) {
+          beat2Ref.current.style.opacity = b2.toFixed(3);
+          const y2 = (1 - b2In) * 28 - (1 - b2Out) * 24;
+          beat2Ref.current.style.transform = `translate3d(0, ${y2.toFixed(1)}px, 0)`;
+        }
 
-      // Beat 3: Key Proof
-      const b3 = smoothstep(0.68, 0.82, p);
-      if (beat3Ref.current) {
-        beat3Ref.current.style.opacity = b3.toFixed(3);
-        beat3Ref.current.style.transform = `translate3d(0, ${((1 - b3) * 28).toFixed(1)}px, 0)`;
-      }
+        const b3 = smoothstep(0.68, 0.82, p);
+        if (beat3Ref.current) {
+          beat3Ref.current.style.opacity = b3.toFixed(3);
+          beat3Ref.current.style.transform = `translate3d(0, ${((1 - b3) * 28).toFixed(1)}px, 0)`;
+        }
 
-      const nextBeat: 1 | 2 | 3 = p < 0.32 ? 1 : p < 0.68 ? 2 : 3;
-      if (nextBeat !== lastBeat) {
-        lastBeat = nextBeat;
-        setActiveBeat(nextBeat);
+        const nextBeat: 1 | 2 | 3 = p < 0.32 ? 1 : p < 0.68 ? 2 : 3;
+        if (nextBeat !== lastBeat) {
+          lastBeat = nextBeat;
+          setActiveBeat(nextBeat);
+        }
+      } else {
+        // ── Mobile playback: sticky stage plays FULL 0..151 sequence smoothly!
+        const target = mobileTargetProgressRef.current;
+        const prev = mobileCurrentProgressRef.current;
+        const diff = target - prev;
+        const p = Math.abs(diff) > 0.0005 ? prev + diff * 0.18 : target;
+        mobileCurrentProgressRef.current = p;
+
+        const frameIdx = Math.round(p * (TOTAL_FRAMES - 1));
+        const img = getBestFrame(frameIdx);
+        const canvas = mobileCanvasRef.current;
+        if (canvas && img) {
+          const sizeKey = `${canvas.clientWidth}x${canvas.clientHeight}`;
+          if (img !== lastMobileFrameRef.current || sizeKey !== lastMobileSizeRef.current) {
+            if (drawAdaptiveFrame(canvas, img, 'mobile-cover')) {
+              lastMobileFrameRef.current = img;
+              lastMobileSizeRef.current = sizeKey;
+              markPainted();
+            }
+          }
+        }
+
+        // Hairline sequence progress bar
+        if (mobileProgressBarRef.current) {
+          mobileProgressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
+        }
+
+        // Scroll cue fades gently after the sequence begins
+        if (mobileHintRef.current) {
+          const hintOpacity = 1 - smoothstep(0.05, 0.22, p);
+          mobileHintRef.current.style.opacity = hintOpacity.toFixed(3);
+        }
+
+        // Mobile Beat 1 (CTAs + pitch) visible at start, fades cleanly as user scrubs
+        const mb1 = 1 - smoothstep(0.30, 0.48, p);
+        if (mobileBeat1Ref.current) {
+          mobileBeat1Ref.current.style.opacity = mb1.toFixed(3);
+          mobileBeat1Ref.current.style.transform = `translate3d(0, ${((1 - mb1) * 16).toFixed(1)}px, 0)`;
+          mobileBeat1Ref.current.style.pointerEvents = mb1 > 0.25 ? 'auto' : 'none';
+        }
+
+        // Mobile Beat 2 (Key proof strip) fades in smoothly as animation finishes
+        const mb2 = smoothstep(0.62, 0.80, p);
+        if (mobileBeat2Ref.current) {
+          mobileBeat2Ref.current.style.opacity = mb2.toFixed(3);
+          mobileBeat2Ref.current.style.transform = `translate3d(0, ${((1 - mb2) * 18).toFixed(1)}px, 0)`;
+          mobileBeat2Ref.current.style.pointerEvents = mb2 > 0.25 ? 'auto' : 'none';
+        }
       }
 
       rafId = requestAnimationFrame(tick);
     };
 
-    // Initialize target immediately from current scroll position
     targetProgressRef.current = clamp(desktopScrollProgress.get(), 0, 1);
     currentProgressRef.current = targetProgressRef.current;
+    mobileTargetProgressRef.current = clamp(mobileScrollProgress.get(), 0, 1);
+    mobileCurrentProgressRef.current = mobileTargetProgressRef.current;
 
     window.addEventListener('resize', handleResize, { passive: true });
     rafId = requestAnimationFrame(tick);
@@ -244,7 +287,7 @@ export function HeroAboutStage() {
       }
     }
     if (mobileCanvasRef.current && window.innerWidth < 1024) {
-      if (drawAdaptiveFrame(mobileCanvasRef.current, f0, 'contain-bottom')) {
+      if (drawAdaptiveFrame(mobileCanvasRef.current, f0, 'mobile-cover')) {
         lastMobileFrameRef.current = f0;
         lastMobileSizeRef.current = `${mobileCanvasRef.current.clientWidth}x${mobileCanvasRef.current.clientHeight}`;
         painted = true;
@@ -257,7 +300,9 @@ export function HeroAboutStage() {
 
   return (
     <div id="home" className="relative w-full bg-canvas">
-      {/* Desktop: Sticky Hero + About scrollytelling stage with scroll-driven portrait sequence */}
+      {/* ══════════════════════════════════════════════════════════════
+          DESKTOP (>= 1024px): Sticky Hero + About Scrollytelling Stage
+         ══════════════════════════════════════════════════════════════ */}
       <div
         ref={stageRef}
         className={`hidden lg:block relative w-full ${
@@ -279,13 +324,10 @@ export function HeroAboutStage() {
               : 'sticky top-0 h-[100svh] min-h-[600px] overflow-hidden'
           } w-full bg-canvas`}
         >
-          {/* Ambient Dark-Mode Radial Studio Spotlight Layer */}
           <div
             className="pointer-events-none absolute inset-0 z-0 hidden dark:block portrait-spotlight-dark"
             aria-hidden="true"
           />
-
-          {/* Subtle Light-Mode ambient glow */}
           <div
             className="pointer-events-none absolute inset-0 z-0 dark:hidden"
             style={{
@@ -294,13 +336,10 @@ export function HeroAboutStage() {
             }}
             aria-hidden="true"
           />
-
-          {/* Whisper-Quiet Scroll-Settling Architectural Dot-Grid (strictly behind portrait) */}
           <div className="pointer-events-none absolute inset-0 z-[1]" aria-hidden="true">
             <SettlingGridCanvas />
           </div>
 
-          {/* Centered Sticky Scroll-Driven Portrait Sequence (seamless vignette blend, zero tilt/sheen/borders) */}
           <div className="pointer-events-none absolute inset-x-0 top-16 bottom-0 z-10 flex items-end justify-center overflow-hidden">
             <div className="relative h-full aspect-[16/9] max-w-none shrink-0">
               <div className="relative w-full h-full portrait-edge-mask">
@@ -513,7 +552,6 @@ export function HeroAboutStage() {
           )}
         </div>
 
-        {/* Reduced-motion desktop About section fallback */}
         {reducedMotion && (
           <section
             id="about"
@@ -546,154 +584,217 @@ export function HeroAboutStage() {
         )}
       </div>
 
-      {/* Mobile & Tablet (< 1024px): Adaptive Fit-to-Screen Layout */}
+      {/* ══════════════════════════════════════════════════════════════
+          MOBILE & TABLET (< 1024px): Sticky Full-Sequence Photo Stage
+          Pins cleanly until all 152 portrait frames finish scrolling!
+         ══════════════════════════════════════════════════════════════ */}
       <div className="lg:hidden bg-canvas">
-        <section
-          ref={mobileHeroRef}
-          className="relative min-h-[100svh] max-w-3xl mx-auto px-5 sm:px-8 pt-20 pb-10 flex flex-col justify-between gap-6 text-center overflow-hidden"
+        <div
+          ref={mobileStageRef}
+          className={`relative w-full ${reducedMotion ? 'h-auto' : 'h-[260svh]'}`}
         >
-          <div
-            className="pointer-events-none absolute inset-0 z-0 hidden dark:block portrait-spotlight-dark"
-            aria-hidden="true"
-          />
-          <div className="pointer-events-none absolute inset-0 z-[1]" aria-hidden="true">
-            <SettlingGridCanvas />
-          </div>
+          <section
+            className={`${
+              reducedMotion
+                ? 'relative min-h-[100svh]'
+                : 'sticky top-0 h-[100svh] min-h-[560px]'
+            } w-full overflow-hidden flex flex-col justify-between bg-canvas`}
+          >
+            {/* Background lighting & dot-grid */}
+            <div
+              className="pointer-events-none absolute inset-0 z-0 hidden dark:block portrait-spotlight-dark"
+              aria-hidden="true"
+            />
+            <div className="pointer-events-none absolute inset-0 z-[1]" aria-hidden="true">
+              <SettlingGridCanvas />
+            </div>
 
-          <div className="relative z-10 space-y-2">
-            <p className="font-mono text-[9.5px] tracking-[0.06em] text-ink-muted/80 uppercase">
-              19.07°N 72.87°E · MUMBAI · SYS_READY
-            </p>
-            <p className="text-xs font-medium text-accent inline-flex items-center justify-center gap-2">
-              <LiveBadge tone="accent" />
-              <span>{siteConfig.status}</span>
-            </p>
-            <h1 className="font-semibold text-ink text-[clamp(2.25rem,9vw,3.6rem)] leading-[1.03] tracking-[-0.04em] text-balance">
-              Shivansh Mishra.
-            </h1>
-            <p className="text-xs sm:text-sm md:text-base font-medium text-ink-secondary">
-              {siteConfig.role}
-            </p>
-          </div>
+            {/* Top Header Band — crisp above the portrait window */}
+            <div className="relative z-20 shrink-0 pt-[4.25rem] px-5 sm:px-8 pb-2 text-center space-y-1">
+              <p className="inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-accent">
+                <LiveBadge tone="accent" />
+                <span>{siteConfig.status}</span>
+              </p>
+              <h1 className="font-semibold text-ink text-[clamp(1.95rem,8vw,3rem)] leading-[1.03] tracking-[-0.04em] text-balance">
+                Shivansh Mishra.
+              </h1>
+              <p className="text-xs sm:text-sm font-medium text-ink-secondary">
+                {siteConfig.role}
+              </p>
+            </div>
 
-          <div className="relative z-10 mx-auto w-full max-w-[440px] sm:max-w-[580px] md:max-w-[660px] aspect-[16/9] overflow-hidden shrink-0">
-            <div className="relative w-full h-full portrait-edge-mask-mobile">
-              <img
-                src={frameZeroUrl}
-                alt={siteConfig.name}
-                className="w-full h-full object-cover object-bottom brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04] select-none"
-                draggable={false}
-                style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
-              />
-              {!reducedMotion && (
-                <canvas
-                  ref={mobileCanvasRef}
-                  className="absolute inset-0 w-full h-full brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04]"
-                  style={{ opacity: canvasPainted ? 1 : 0 }}
-                  aria-hidden="true"
+            {/* Dedicated Middle Portrait Window — full 0..151 sequence plays unobstructed! */}
+            <div className="pointer-events-none relative z-10 flex-1 min-h-[220px] w-full overflow-hidden my-1">
+              <div className="relative w-full h-full portrait-edge-mask-mobile">
+                <img
+                  src={frameZeroUrl}
+                  alt={siteConfig.name}
+                  className="w-full h-full object-cover object-top sm:object-center brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04] select-none"
+                  draggable={false}
+                  style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
                 />
+                {!reducedMotion && (
+                  <canvas
+                    ref={mobileCanvasRef}
+                    className="absolute inset-0 w-full h-full brightness-[1.03] contrast-[1.03] dark:brightness-[0.95] dark:contrast-[1.04]"
+                    style={{ opacity: canvasPainted ? 1 : 0 }}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+              <div className="pointer-events-none absolute inset-0 portrait-dissolve-mobile-light dark:hidden" />
+              <div className="pointer-events-none absolute inset-0 hidden dark:block portrait-dissolve-mobile-dark" />
+            </div>
+
+            {/* Bottom Interactive Band — below the portrait, swaps CTAs -> Key Proof as sequence finishes */}
+            <div className="relative z-20 shrink-0 px-5 sm:px-8 pt-2 pb-5">
+              <div className="relative max-w-md mx-auto min-h-[172px] flex items-end justify-center">
+                {/* Mobile Beat 1: Pitch + CTAs + Socials */}
+                <div
+                  ref={mobileBeat1Ref}
+                  className="w-full space-y-3.5 text-center transition-none"
+                >
+                  <p className="text-[13px] sm:text-sm text-ink-secondary leading-relaxed">
+                    {siteConfig.pitch}
+                  </p>
+
+                  <div className="flex items-center justify-center gap-2.5">
+                    <a
+                      href="#projects"
+                      className="cta-sheen btn-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-btn-bg text-btn-text text-xs font-semibold whitespace-nowrap active:scale-[0.98]"
+                    >
+                      <span className="relative z-10">Explore Demos</span>
+                      <ArrowDown className="relative z-10 w-3.5 h-3.5" />
+                    </a>
+                    <Link
+                      href={siteConfig.resumePath}
+                      className="btn-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface/90 backdrop-blur-md border border-line text-ink text-xs font-medium whitespace-nowrap"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Resume</span>
+                    </Link>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-5 text-xs font-medium">
+                    <a
+                      href={siteConfig.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-ink hover:text-accent"
+                    >
+                      <GithubIcon className="w-3.5 h-3.5" />
+                      <span>GitHub</span>
+                    </a>
+                    <a
+                      href={siteConfig.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-ink hover:text-accent"
+                    >
+                      <LinkedinIcon className="w-3.5 h-3.5" />
+                      <span>LinkedIn</span>
+                    </a>
+                    <a
+                      href={`mailto:${siteConfig.email}`}
+                      className="inline-flex items-center gap-1 text-ink hover:text-accent"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Email</span>
+                    </a>
+                  </div>
+                </div>
+
+                {/* Mobile Beat 2: Proof Stats revealed near end of frame sequence */}
+                {!reducedMotion && (
+                  <div
+                    ref={mobileBeat2Ref}
+                    style={{ opacity: 0, transform: 'translate3d(0, 18px, 0)', pointerEvents: 'none' }}
+                    className="absolute inset-x-0 bottom-0 w-full rounded-2xl bg-surface/90 backdrop-blur-xl border border-line p-4 shadow-lg space-y-3"
+                  >
+                    <div className="grid grid-cols-2 gap-3 text-left">
+                      {heroProof.map((stat) => (
+                        <div key={stat.label} className="space-y-0.5">
+                          <div className="font-semibold text-lg tracking-[-0.03em] text-ink tabular-nums">
+                            {stat.value}
+                          </div>
+                          <div className="text-[11px] text-ink-muted">
+                            {stat.label}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <a
+                      href="#projects"
+                      className="w-full inline-flex items-center justify-center gap-1.5 pt-2.5 border-t border-line text-xs font-semibold text-accent"
+                    >
+                      <span>Continue to Selected Work</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              {/* Subtle sequence progress hairline */}
+              {!reducedMotion && (
+                <div className="max-w-[200px] mx-auto mt-3.5 space-y-1.5 text-center">
+                  <div className="h-[2px] w-full rounded-full bg-line overflow-hidden">
+                    <div
+                      ref={mobileProgressBarRef}
+                      style={{ transform: 'scaleX(0)' }}
+                      className="h-full w-full origin-left bg-accent will-change-transform"
+                    />
+                  </div>
+                  <p
+                    ref={mobileHintRef}
+                    className="text-[10px] font-mono text-ink-muted inline-flex items-center gap-1"
+                  >
+                    <ArrowDown className="w-2.5 h-2.5 animate-bounce" />
+                    <span>Scroll through intro</span>
+                  </p>
+                </div>
               )}
             </div>
-            <div className="pointer-events-none absolute inset-0 portrait-dissolve-mobile-light dark:hidden" />
-            <div className="pointer-events-none absolute inset-0 hidden dark:block portrait-dissolve-mobile-dark" />
-          </div>
+          </section>
+        </div>
 
-          <div className="relative z-10 space-y-5">
-            <p className="text-sm sm:text-[15px] text-ink-secondary leading-relaxed max-w-[50ch] mx-auto">
-              {siteConfig.pitch}
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <a
-                href="#projects"
-                className="cta-sheen btn-press group inline-flex items-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-btn-bg text-btn-text text-xs sm:text-sm font-semibold whitespace-nowrap active:scale-[0.98]"
-              >
-                <span className="relative z-10">Explore Live Demos</span>
-                <ArrowDown className="relative z-10 w-4 h-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
-              </a>
-              <Link
-                href={siteConfig.resumePath}
-                className="btn-press group inline-flex items-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-elevated border border-line hover:border-line-strong text-ink text-xs sm:text-sm font-medium whitespace-nowrap"
-              >
-                <Download className="w-4 h-4 transition-transform duration-200 ease-out group-hover:translate-y-0.5" />
-                <span>Resume</span>
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium">
-              <a
-                href={siteConfig.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-ink hover:text-accent"
-              >
-                <GithubIcon className="w-4 h-4" />
-                <span>GitHub</span>
-              </a>
-              <a
-                href={siteConfig.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-ink hover:text-accent"
-              >
-                <LinkedinIcon className="w-4 h-4" />
-                <span>LinkedIn</span>
-              </a>
-              <a
-                href={`mailto:${siteConfig.email}`}
-                className="inline-flex items-center gap-1.5 text-ink hover:text-accent"
-              >
-                <Mail className="w-4 h-4" />
-                <span>Email</span>
-              </a>
-            </div>
-          </div>
-        </section>
-
+        {/* Smart, Clean Mobile About Section right after the sequence finishes */}
         <section
           id="about-mobile"
-          className="max-w-3xl mx-auto px-5 sm:px-8 py-16 border-t border-line space-y-12"
+          className="max-w-3xl mx-auto px-5 sm:px-8 py-14 border-t border-line space-y-8"
         >
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-left">
-            {heroProof.map((stat) => (
-              <div key={stat.label} className="space-y-0.5">
-                <div className="font-semibold text-xl sm:text-2xl tracking-[-0.03em] text-ink tabular-nums">
-                  {stat.value}
-                </div>
-                <div className="text-xs text-ink-muted">
-                  {stat.label}
-                </div>
-              </div>
+          <div className="space-y-3">
+            <p className="text-xs font-medium text-accent">
+              {aboutContent.kicker}
+            </p>
+            <h2 className="font-semibold text-ink text-2xl sm:text-3xl leading-[1.08] tracking-[-0.035em] text-balance">
+              Systems thinking meets execution.
+            </h2>
+            {aboutContent.paragraphs.map((p) => (
+              <p key={p} className="text-sm sm:text-[15px] text-ink-secondary leading-relaxed">
+                {p}
+              </p>
             ))}
           </div>
 
-          <div className="space-y-6 pt-8 border-t border-line">
-            <div className="space-y-3">
-              <p className="text-xs font-medium text-accent">
-                {aboutContent.kicker}
-              </p>
-              <h2 className="font-semibold text-ink text-3xl leading-[1.08] tracking-[-0.035em] text-balance">
-                Systems thinking meets execution.
-              </h2>
-              {aboutContent.paragraphs.map((p) => (
-                <p key={p} className="text-[15px] text-ink-secondary leading-relaxed">
-                  {p}
-                </p>
-              ))}
-            </div>
-
-            <div className="divide-y divide-line">
-              {aboutContent.pillars.map((pillar) => (
-                <div key={pillar.id} className="py-4 space-y-1">
+          <div className="grid grid-cols-1 gap-3">
+            {aboutContent.pillars.map((pillar, idx) => (
+              <div
+                key={pillar.id}
+                className="rounded-2xl bg-surface border border-line p-4 space-y-1"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] text-accent font-semibold">
+                    0{idx + 1}
+                  </span>
                   <h3 className="text-sm font-semibold text-ink">
                     {pillar.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                    {pillar.detail}
-                  </p>
                 </div>
-              ))}
-            </div>
+                <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                  {pillar.detail}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
       </div>

@@ -18,7 +18,7 @@ const marqueeItems = [
   'AWS Serverless',
   'Full-Stack Engineering',
   'Kotlin & Jetpack Compose',
-  '5 Live Deployments',
+  '6 Live Deployments',
 ];
 
 function wrap(min: number, max: number, v: number): number {
@@ -78,7 +78,7 @@ export function ParallaxBanner() {
     <section
       ref={bannerRef}
       aria-label="Engineering capabilities overview"
-      className="relative w-full overflow-hidden border-y border-line bg-elevated py-16 sm:py-20"
+      className="relative w-full overflow-hidden border-y border-line bg-elevated py-11 sm:py-16 lg:py-20"
     >
       {/* Parallax dot-grid backdrop */}
       <motion.div

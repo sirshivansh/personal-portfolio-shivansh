@@ -104,9 +104,9 @@ export function ContactFooter() {
   return (
     <footer
       id="contact"
-      className="relative w-full pt-24 sm:pt-32 pb-12 bg-surface border-t border-line scroll-mt-20"
+      className="relative w-full pt-14 sm:pt-24 lg:pt-32 pb-10 sm:pb-12 bg-surface border-t border-line scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-12 sm:space-y-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Left Column: Intro + Hairline Directory */}
           <div className="lg:col-span-6 space-y-8">
@@ -191,7 +191,7 @@ export function ContactFooter() {
           </div>
 
           {/* Right Column: Working On-Page Recruiter Contact Form */}
-          <div className="lg:col-span-6 rounded-3xl bg-elevated border border-line p-7 sm:p-9">
+          <div className="lg:col-span-6 rounded-3xl bg-elevated border border-line p-5 sm:p-8 lg:p-9">
             <AnimatePresence mode="wait">
               {submittedData ? (
                 <motion.div

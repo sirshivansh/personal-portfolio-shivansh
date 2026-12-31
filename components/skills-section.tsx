@@ -16,9 +16,9 @@ export function SkillsSection() {
   return (
     <section
       id="skills"
-      className="relative w-full py-24 sm:py-32 bg-surface/86 border-t border-line scroll-mt-20"
+      className="relative w-full py-14 sm:py-24 lg:py-32 bg-surface/86 border-t border-line scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10 sm:space-y-14">
         <div className="max-w-3xl space-y-3">
           <p className="text-[13px] font-medium text-accent">
             Skills &amp; Engineering Toolkit

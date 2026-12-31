@@ -54,9 +54,9 @@ export function GitHubActivitySection() {
     <section
       id="github"
       aria-label="Live GitHub activity and repositories"
-      className="relative w-full py-20 sm:py-28 bg-elevated/86 border-t border-line scroll-mt-20"
+      className="relative w-full py-14 sm:py-20 lg:py-28 bg-elevated/86 border-t border-line scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-9 sm:space-y-12">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
             <p className="text-[13px] font-medium text-accent inline-flex items-center gap-2">

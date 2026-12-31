@@ -50,9 +50,9 @@ export function ProjectsSection() {
   return (
     <section
       id="projects"
-      className="relative w-full py-24 sm:py-32 bg-canvas/86 border-t border-line scroll-mt-20"
+      className="relative w-full py-14 sm:py-24 lg:py-32 bg-canvas/86 border-t border-line scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10 sm:space-y-14">
         {/* Section Header + Smooth Spring Underline Filter Bar */}
         <div className="space-y-8">
           <div className="max-w-3xl space-y-3">
@@ -140,7 +140,7 @@ export function ProjectsSection() {
                       isElevatedFeature ? 'bg-elevated' : 'bg-surface'
                     }`}
                   >
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 p-7 sm:p-10 lg:p-11 items-stretch">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 p-5 sm:p-8 lg:p-11 items-stretch">
                       {/* Left: Story + Actions */}
                       <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
                         <div className="space-y-4">

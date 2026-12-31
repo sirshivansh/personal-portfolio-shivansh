@@ -242,16 +242,14 @@ a {
 
 .portrait-dissolve-mobile-light {
   background:
-    radial-gradient(ellipse 52% 66% at 50% 54%, rgba(251, 251, 253, 0) 48%, rgba(251, 251, 253, 0.72) 80%, #FBFBFD 98%),
-    linear-gradient(to right, #FBFBFD 0%, rgba(251, 251, 253, 0) 16%, rgba(251, 251, 253, 0) 84%, #FBFBFD 100%),
-    linear-gradient(to bottom, #FBFBFD 0%, rgba(251, 251, 253, 0) 12%, rgba(251, 251, 253, 0) 85%, #FBFBFD 100%);
+    linear-gradient(to bottom, #FBFBFD 0%, rgba(251, 251, 253, 0) 14%, rgba(251, 251, 253, 0) 82%, #FBFBFD 100%),
+    linear-gradient(to right, #FBFBFD 0%, rgba(251, 251, 253, 0) 14%, rgba(251, 251, 253, 0) 86%, #FBFBFD 100%);
 }
 
 .portrait-dissolve-mobile-dark {
   background:
-    radial-gradient(ellipse 46% 60% at 50% 54%, rgba(9, 9, 11, 0) 38%, rgba(9, 9, 11, 0.66) 70%, #09090B 96%),
-    linear-gradient(to right, #09090B 0%, rgba(9, 9, 11, 0) 18%, rgba(9, 9, 11, 0) 82%, #09090B 100%),
-    linear-gradient(to bottom, #09090B 0%, rgba(9, 9, 11, 0.48) 8%, rgba(9, 9, 11, 0) 19%, rgba(9, 9, 11, 0) 84%, #09090B 100%);
+    linear-gradient(to bottom, #09090B 0%, rgba(9, 9, 11, 0) 14%, rgba(9, 9, 11, 0) 82%, #09090B 100%),
+    linear-gradient(to right, #09090B 0%, rgba(9, 9, 11, 0) 14%, rgba(9, 9, 11, 0) 86%, #09090B 100%);
 }
 
 /* Cursor-tracking spotlight surface + hairline border glow */

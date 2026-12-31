@@ -13,9 +13,9 @@ export function ExperienceSection() {
   return (
     <section
       id="experience"
-      className="relative w-full py-24 sm:py-32 bg-canvas/86 border-t border-line scroll-mt-20"
+      className="relative w-full py-14 sm:py-24 lg:py-32 bg-canvas/86 border-t border-line scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-12 sm:space-y-20">
         <div className="max-w-3xl space-y-3">
           <p className="text-[13px] font-medium text-accent">
             Recognition &amp; Education

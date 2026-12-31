@@ -500,7 +500,7 @@ export function ProjectDeck({
               {/* 3D Perspective Deck Stage (perspective: 1200px, recessed Z-axis backing rims) */}
               <div
                 style={{ perspective: reducedMotion ? undefined : '1200px' }}
-                className="relative w-full pb-8 sm:pb-9 pr-5 sm:pr-10 lg:pr-12"
+                className="relative w-full pb-6 sm:pb-9 pr-3 sm:pr-10 lg:pr-12"
               >
                 <div
                   style={{ transformStyle: 'preserve-3d' }}
@@ -554,7 +554,7 @@ export function ProjectDeck({
                     >
                       <SpotlightCard
                         as="article"
-                        className="group rounded-3xl bg-surface border border-line-strong shadow-xl h-full min-h-[380px] sm:min-h-[400px]"
+                        className="group rounded-3xl bg-surface border border-line-strong shadow-xl h-full min-h-0 sm:min-h-[400px]"
                       >
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 p-5 sm:p-8 h-full items-stretch">
                           {/* Visual Side: 5 cols */}
