@@ -216,6 +216,7 @@ export const caseStudies: ProjectCaseStudy[] = [
     techPreview: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Supabase'],
     githubUrl: 'https://github.com/sirshivansh/GitaMala',
     liveUrl: 'https://gitamala.vercel.app',
+    previewImage: '/images/projects/gitamala.jpg',
   },
   {
     id: 'vote-route',
