@@ -72,17 +72,17 @@ export function useFramePreloader(enabled = true) {
       const remaining: number[] = [];
 
       if (isMobileViewport) {
-        // Mobile: two-pass HD loading!
-        // Pass 1: every 4th frame (38 frames) for instant full-range scrubbing
+        // Mobile: 4.93 MB total is light enough for 3-pass smooth full 120-frame playback!
         for (let i = 4; i < TOTAL_FRAMES; i += 4) remaining.push(i);
-        // Pass 2: fill every 2nd frame (+38 = 76 crisp HD WebP frames -> 4x smoother than before!)
-        for (let i = 2; i < TOTAL_FRAMES; i += 4) remaining.push(i);
         if (!remaining.includes(TOTAL_FRAMES - 1)) remaining.push(TOTAL_FRAMES - 1);
+        for (let i = 2; i < TOTAL_FRAMES; i += 4) remaining.push(i);
+        for (let i = 1; i < TOTAL_FRAMES; i += 2) remaining.push(i);
       } else {
-        // Desktop: every 4th frame first for immediate scrub, then fill all remaining 152 frames
+        // Desktop: every 4th frame first for immediate scrub, then fill all remaining 120 frames
         for (let i = 4; i < TOTAL_FRAMES; i += 4) remaining.push(i);
+        if (!remaining.includes(TOTAL_FRAMES - 1)) remaining.push(TOTAL_FRAMES - 1);
         for (let i = 1; i < TOTAL_FRAMES; i++) {
-          if (i % 4 !== 0) remaining.push(i);
+          if (i % 4 !== 0 && i !== TOTAL_FRAMES - 1) remaining.push(i);
         }
       }
 

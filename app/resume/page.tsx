@@ -6,7 +6,6 @@ import { ArrowLeft, Check, Copy, ExternalLink, Printer } from 'lucide-react';
 import {
   caseStudies,
   educationAndLeadership,
-  moreRepositories,
   recognitionItems,
   recruiterProfile,
   resumeProjectIds,
@@ -300,31 +299,13 @@ export default function ResumePage() {
             </div>
           </section>
 
-          {/* Leadership & Open Source */}
+          {/* Leadership */}
           <section className="space-y-1.5 break-inside-avoid">
             <h2 className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-[#2563EB] border-b border-[#0F172A]/12 pb-1">
-              Leadership &amp; Additional Open Source
+              Leadership &amp; Campus Activities
             </h2>
             <p className="text-[12px] text-[#334155] leading-[1.5]">
-              <span className="font-semibold text-[#0F172A]">Campus Roles: </span>
               {educationAndLeadership.roles.join(' · ')}
-            </p>
-            <p className="text-[12px] text-[#334155] leading-[1.5]">
-              <span className="font-semibold text-[#0F172A]">More Code: </span>
-              {moreRepositories.map((r, i) => (
-                <span key={r.name}>
-                  {i > 0 ? ' · ' : ''}
-                  <a
-                    href={r.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-[#0F172A] hover:text-[#2563EB] hover:underline"
-                  >
-                    {r.name}
-                  </a>{' '}
-                  <span className="text-[#64748B]">({r.detail})</span>
-                </span>
-              ))}
             </p>
           </section>
         </article>

@@ -6,7 +6,6 @@ import { ArrowUpRight, ExternalLink } from 'lucide-react';
 import { GithubIcon } from '@/components/ui/icons';
 import {
   caseStudies,
-  moreRepositories,
   projectCategories,
   type ProjectCaseStudy,
   type ProjectCategory,
@@ -254,30 +253,6 @@ export function ProjectsSection() {
             />
           </div>
         )}
-
-        {/* Quiet GitHub Index */}
-        <div className="pt-8 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <span className="text-xs font-mono text-ink-muted shrink-0">
-            Also on GitHub
-          </span>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            {moreRepositories.map((repo) => (
-              <a
-                key={repo.name}
-                href={repo.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex items-center gap-1.5 text-sm text-ink-secondary hover:text-accent whitespace-nowrap"
-              >
-                <span className="font-semibold text-ink group-hover:text-accent">
-                  {repo.name}
-                </span>
-                <span className="text-xs text-ink-muted">· {repo.detail}</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
-            ))}
-          </div>
-        </div>
       </div>
 
       <ProjectDrawer

@@ -14,14 +14,14 @@ import { MagneticButton } from '@/components/magnetic-button';
 import { SettlingGridCanvas } from '@/components/settling-grid-canvas';
 import { MorphRoleTicker, ScrambleEyebrow } from '@/components/hero-kinetic-bits';
 
-function drawCoverFrame(canvas: HTMLCanvasElement, img: HTMLImageElement): boolean {
-  const ctx = canvas.getContext('2d');
+function drawPortraitFrame(canvas: HTMLCanvasElement, img: HTMLImageElement): boolean {
+  const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx || !img.complete || img.naturalWidth === 0) return false;
 
   const rect = canvas.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return false;
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const targetW = Math.round(rect.width * dpr);
   const targetH = Math.round(rect.height * dpr);
 
@@ -30,9 +30,12 @@ function drawCoverFrame(canvas: HTMLCanvasElement, img: HTMLImageElement): boole
     canvas.height = targetH;
   }
 
+  // Critical clear in full physical pixel space so transparent RGBA frames never ghost or trail
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, rect.width, rect.height);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
@@ -41,21 +44,19 @@ function drawCoverFrame(canvas: HTMLCanvasElement, img: HTMLImageElement): boole
   const imgRatio = imgW / imgH;
   const boxRatio = rect.width / rect.height;
 
+  // Contain-fit anchored to bottom center so head, hair, glasses, and shoulders are never cropped
   let renderW: number;
   let renderH: number;
-  let offsetX = 0;
-  let offsetY = 0;
-
   if (imgRatio > boxRatio) {
-    renderH = rect.height;
-    renderW = renderH * imgRatio;
-    offsetX = (rect.width - renderW) / 2;
-  } else {
     renderW = rect.width;
     renderH = renderW / imgRatio;
-    // Keep head/face centered comfortably in frame
-    offsetY = (rect.height - renderH) * 0.2;
+  } else {
+    renderH = rect.height;
+    renderW = renderH * imgRatio;
   }
+
+  const offsetX = (rect.width - renderW) / 2;
+  const offsetY = rect.height - renderH;
 
   ctx.drawImage(img, offsetX, offsetY, renderW, renderH);
   ctx.restore();
@@ -165,7 +166,7 @@ export function HeroAboutStage() {
         if (canvas && img) {
           const sizeKey = `${canvas.clientWidth}x${canvas.clientHeight}`;
           if (img !== lastMobileFrameRef.current || sizeKey !== lastMobileSizeRef.current) {
-            if (drawCoverFrame(canvas, img)) {
+            if (drawPortraitFrame(canvas, img)) {
               lastMobileFrameRef.current = img;
               lastMobileSizeRef.current = sizeKey;
               markPainted();
@@ -225,7 +226,7 @@ export function HeroAboutStage() {
         portraitWrapRef.current.style.opacity = (1 - exitPull * 0.65).toFixed(3);
       }
 
-      // 152-frame untouched original portrait playback (zero pixel artifacts!)
+      // 120-frame transparent RGBA vertical portrait playback (frame_0001..0120.webp)
       if (window.innerWidth >= 1024) {
         const frameIdx = Math.round(p * (TOTAL_FRAMES - 1));
         const img = getBestFrame(frameIdx);
@@ -233,7 +234,7 @@ export function HeroAboutStage() {
         if (canvas && img) {
           const sizeKey = `${canvas.clientWidth}x${canvas.clientHeight}`;
           if (img !== lastDesktopFrameRef.current || sizeKey !== lastDesktopSizeRef.current) {
-            if (drawCoverFrame(canvas, img)) {
+            if (drawPortraitFrame(canvas, img)) {
               lastDesktopFrameRef.current = img;
               lastDesktopSizeRef.current = sizeKey;
               markPainted();
@@ -302,14 +303,14 @@ export function HeroAboutStage() {
 
     let painted = false;
     if (desktopCanvasRef.current && window.innerWidth >= 1024) {
-      if (drawCoverFrame(desktopCanvasRef.current, f0)) {
+      if (drawPortraitFrame(desktopCanvasRef.current, f0)) {
         lastDesktopFrameRef.current = f0;
         lastDesktopSizeRef.current = `${desktopCanvasRef.current.clientWidth}x${desktopCanvasRef.current.clientHeight}`;
         painted = true;
       }
     }
     if (mobileCanvasRef.current && window.innerWidth < 1024) {
-      if (drawCoverFrame(mobileCanvasRef.current, f0)) {
+      if (drawPortraitFrame(mobileCanvasRef.current, f0)) {
         lastMobileFrameRef.current = f0;
         lastMobileSizeRef.current = `${mobileCanvasRef.current.clientWidth}x${mobileCanvasRef.current.clientHeight}`;
         painted = true;
@@ -369,8 +370,8 @@ export function HeroAboutStage() {
             <SettlingGridCanvas />
           </div>
 
-          {/* Dedicated 3-Column Editorial Stage — zero overlap, zero white bleed over text */}
-          <div className="relative z-10 h-full pt-16 max-w-[1440px] mx-auto px-10 xl:px-14 grid grid-cols-[1fr_minmax(380px,490px)_1fr] xl:grid-cols-[1fr_minmax(460px,560px)_1fr] items-center gap-8 xl:gap-12">
+          {/* Dedicated 3-Column Editorial Stage — zero overlap, seamless floating cutout */}
+          <div className="relative z-10 h-full pt-16 max-w-[1440px] mx-auto px-10 xl:px-14 grid grid-cols-[1fr_minmax(320px,420px)_1fr] xl:grid-cols-[1fr_minmax(360px,460px)_1fr] items-center gap-6 xl:gap-10">
             {/* LEFT WING STACK (Beats 1, 2, 3) */}
             <div className="relative h-full flex items-center">
               {/* Beat 1 Left */}
@@ -476,26 +477,32 @@ export function HeroAboutStage() {
               )}
             </div>
 
-            {/* CENTER — Crisp Sculpted 152-Frame Studio Portrait Window (100% original clarity!) */}
-            <div className="relative flex items-center justify-center">
-              {/* Soft ambient cyan/violet depth aura strictly behind the frame */}
+            {/* CENTER — Seamless Floating 120-Frame Transparent RGBA Portrait (720x1280) */}
+            <div className="relative flex items-end justify-center h-full">
+              {/* Soft ambient cyan/violet depth aura strictly behind the cutout */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-6 rounded-[44px] blur-3xl opacity-45 dark:opacity-65"
+                className="pointer-events-none absolute inset-x-0 bottom-8 top-16 rounded-full blur-3xl opacity-35 dark:opacity-55"
                 style={{
                   background:
-                    'radial-gradient(ellipse at center, rgba(56, 189, 248, 0.22) 0%, rgba(139, 92, 246, 0.14) 48%, transparent 74%)',
+                    'radial-gradient(ellipse at center, rgba(56, 189, 248, 0.18) 0%, rgba(139, 92, 246, 0.12) 48%, transparent 74%)',
                 }}
               />
 
               <div
                 ref={portraitWrapRef}
-                className="relative w-full aspect-[4/3] rounded-[28px] xl:rounded-[34px] overflow-hidden border border-black/10 dark:border-white/12 bg-[#EEEEEC] shadow-[0_24px_70px_-28px_rgba(15,23,42,0.28)] dark:shadow-[0_32px_90px_-24px_rgba(0,0,0,0.9),0_0_60px_-24px_rgba(56,189,248,0.22)] will-change-transform"
+                className="relative h-[min(86svh,800px)] aspect-[9/16] max-w-full will-change-transform"
+                style={{
+                  maskImage: 'linear-gradient(to bottom, black 84%, transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, black 84%, transparent 100%)',
+                }}
               >
                 <img
                   src={frameZeroUrl}
                   alt={siteConfig.name}
-                  className="w-full h-full object-cover object-[50%_20%] select-none"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="w-full h-full object-contain object-bottom select-none"
                   draggable={false}
                   style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
                 />
@@ -692,11 +699,19 @@ export function HeroAboutStage() {
             </div>
           </div>
 
-          <div className="relative z-10 mx-auto w-full max-w-[440px] sm:max-w-[540px] aspect-[4/3] rounded-3xl overflow-hidden border border-black/10 dark:border-white/12 bg-[#EEEEEC] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)] shrink-0">
+          <div
+            className="relative z-10 mx-auto w-full max-w-[300px] sm:max-w-[340px] aspect-[9/16] shrink-0"
+            style={{
+              maskImage: 'linear-gradient(to bottom, black 84%, transparent 100%)',
+              WebkitMaskImage: 'linear-gradient(to bottom, black 84%, transparent 100%)',
+            }}
+          >
             <img
               src={frameZeroUrl}
               alt={siteConfig.name}
-              className="w-full h-full object-cover object-[50%_20%] select-none"
+              fetchPriority="high"
+              decoding="async"
+              className="w-full h-full object-contain object-bottom select-none"
               draggable={false}
               style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
             />
