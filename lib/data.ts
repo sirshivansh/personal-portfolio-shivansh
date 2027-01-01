@@ -215,3 +215,27 @@ export const educationAndLeadership = {
     'Former Campus Ambassador (SoarX & LetsUpgrade)',
   ],
 };
+
+export interface AdditionalRepo {
+  name: string;
+  detail: string;
+  url: string;
+}
+
+export const moreRepositories: AdditionalRepo[] = [
+  {
+    name: 'Smart Library System',
+    detail: 'Java MVC/DAO · MySQL',
+    url: 'https://github.com/sirshivansh/smart_library_system',
+  },
+  {
+    name: 'FitPal',
+    detail: 'Kotlin · Jetpack Compose',
+    url: 'https://github.com/sirshivansh/FitPal',
+  },
+  {
+    name: 'AuraHealth AI',
+    detail: 'Full-Stack Web · Render',
+    url: 'https://github.com/sirshivansh/AuraHealth-AI',
+  },
+];

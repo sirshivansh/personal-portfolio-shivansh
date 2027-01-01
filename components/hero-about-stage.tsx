@@ -56,9 +56,31 @@ function drawPortraitFrame(canvas: HTMLCanvasElement, img: HTMLImageElement): bo
   }
 
   const offsetX = (rect.width - renderW) / 2;
-  const offsetY = rect.height - renderH;
+  // Gentle 3.5% downward anchor preserves >5% headroom above hair while melting the lower hem into the bottom fade
+  const offsetY = rect.height - renderH + renderH * 0.035;
 
   ctx.drawImage(img, offsetX, offsetY, renderW, renderH);
+
+  // Softly dissolve the tiny faint lower-right source sparkle watermark (x≈76%–87%, y≈88%–93%)
+  // without touching face, hair, glasses, shoulders, or main blazer silhouette
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  const wmX = offsetX + renderW * 0.818;
+  const wmY = offsetY + renderH * 0.904;
+  const wmRx = renderW * 0.115;
+  const wmRy = renderH * 0.064;
+  ctx.translate(wmX, wmY);
+  ctx.scale(1, wmRy / wmRx);
+  const wmGrad = ctx.createRadialGradient(0, 0, wmRx * 0.56, 0, 0, wmRx);
+  wmGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+  wmGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.88)');
+  wmGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = wmGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, wmRx, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
   ctx.restore();
   return true;
 }
@@ -71,6 +93,48 @@ function smoothstep(edge0: number, edge1: number, x: number) {
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
 }
+
+/**
+ * Beat-choreographed monotonic pacing across the 120 portrait frames:
+ * Beat 1 (0.00–0.30): 3/4 profile facing right (frame_0001..~0034)
+ * Beat 2 (0.30–0.68): turning squarely forward at ~p=0.50 (frame_0057)
+ * Beat 3 (0.68–1.00): warm confident open smile (frame_0082..0120)
+ */
+const FRAME_PACING_STOPS: ReadonlyArray<readonly [number, number]> = [
+  [0.0, 0.0],
+  [0.3, 0.28],
+  [0.5, 0.47],
+  [0.72, 0.68],
+  [1.0, 1.0],
+];
+
+function mapScrollToFrameProgress(p: number): number {
+  const c = clamp(p, 0, 1);
+  for (let i = 0; i < FRAME_PACING_STOPS.length - 1; i++) {
+    const [p0, f0] = FRAME_PACING_STOPS[i];
+    const [p1, f1] = FRAME_PACING_STOPS[i + 1];
+    if (c <= p1) {
+      const local = (c - p0) / (p1 - p0);
+      // Blend linear velocity with gentle Hermite easing so motion stays smooth and never stalls
+      const eased = local * 0.62 + local * local * (3 - 2 * local) * 0.38;
+      return f0 + (f1 - f0) * eased;
+    }
+  }
+  return 1;
+}
+
+const PORTRAIT_MASK_STYLE = {
+  maskImage: 'linear-gradient(to bottom, black 74%, transparent 98%)',
+  WebkitMaskImage: 'linear-gradient(to bottom, black 74%, transparent 98%)',
+} as const;
+
+const PORTRAIT_COLOR_SHADOW_CLASS =
+  'contrast-[1.02] brightness-[1.02] drop-shadow-[0_22px_32px_rgba(15,23,42,0.13)] drop-shadow-[0_6px_12px_rgba(15,23,42,0.06)] dark:contrast-[1.03] dark:brightness-[0.98] dark:drop-shadow-none';
+
+const BACKDROP_WORD_STYLE = {
+  color: 'color-mix(in srgb, var(--text-primary) 4.2%, transparent)',
+  WebkitTextStroke: '1px color-mix(in srgb, var(--text-primary) 9%, transparent)',
+} as const;
 
 const HEADLINE_LINES = [
   { text: 'I build systems', accent: false },
@@ -87,7 +151,15 @@ export function HeroAboutStage() {
   const mobileHeroRef = useRef<HTMLElement | null>(null);
   const desktopCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mobileCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const portraitWrapRef = useRef<HTMLDivElement | null>(null);
+  const portraitScaleRef = useRef<HTMLDivElement | null>(null);
+
+  const word1Ref = useRef<HTMLSpanElement | null>(null);
+  const word2Ref = useRef<HTMLSpanElement | null>(null);
+  const word3Ref = useRef<HTMLSpanElement | null>(null);
+
+  const glow1Ref = useRef<HTMLDivElement | null>(null);
+  const glow2Ref = useRef<HTMLDivElement | null>(null);
+  const glow3Ref = useRef<HTMLDivElement | null>(null);
 
   const beat1LeftRef = useRef<HTMLDivElement | null>(null);
   const beat1RightRef = useRef<HTMLDivElement | null>(null);
@@ -102,7 +174,6 @@ export function HeroAboutStage() {
   const lastMobileFrameRef = useRef<HTMLImageElement | null>(null);
   const lastDesktopSizeRef = useRef('');
   const lastMobileSizeRef = useRef('');
-  const pointerNormRef = useRef({ tx: 0, ty: 0, x: 0, y: 0 });
 
   const [activeBeat, setActiveBeat] = useState<1 | 2 | 3>(1);
   const [canvasPainted, setCanvasPainted] = useState(false);
@@ -160,7 +231,7 @@ export function HeroAboutStage() {
     const unsubMobile = mobileScrollProgress.on('change', (latest) => {
       if (window.innerWidth < 1024) {
         const mobileP = clamp(latest, 0, 1);
-        const frameIdx = Math.round(mobileP * (TOTAL_FRAMES - 1));
+        const frameIdx = Math.round(mapScrollToFrameProgress(mobileP) * (TOTAL_FRAMES - 1));
         const img = getBestFrame(frameIdx);
         const canvas = mobileCanvasRef.current;
         if (canvas && img) {
@@ -175,17 +246,6 @@ export function HeroAboutStage() {
         }
       }
     });
-
-    const onPointerMove = (e: MouseEvent) => {
-      if (window.innerWidth < 1024) return;
-      pointerNormRef.current.tx = clamp((e.clientX / window.innerWidth - 0.5) * 2, -1, 1);
-      pointerNormRef.current.ty = clamp((e.clientY / window.innerHeight - 0.5) * 2, -1, 1);
-    };
-
-    const onPointerLeave = () => {
-      pointerNormRef.current.tx = 0;
-      pointerNormRef.current.ty = 0;
-    };
 
     const handleResize = () => {
       lastDesktopSizeRef.current = '';
@@ -212,23 +272,10 @@ export function HeroAboutStage() {
       const p = Math.abs(diff) > 0.0004 ? prev + diff * 0.16 : target;
       currentProgressRef.current = p;
 
-      const scrollYield = 1 - smoothstep(0.02, 0.22, p);
-      const ptr = pointerNormRef.current;
-      ptr.x += (ptr.tx - ptr.x) * 0.08;
-      ptr.y += (ptr.ty - ptr.y) * 0.08;
-
-      if (portraitWrapRef.current && window.innerWidth >= 1024) {
-        const shiftX = ptr.x * 5 * scrollYield;
-        const shiftY = ptr.y * 5 * scrollYield;
-        const exitPull = smoothstep(0.84, 1.0, p);
-        const scale = 1 + smoothstep(0.04, 0.36, p) * 0.02 - exitPull * 0.07;
-        portraitWrapRef.current.style.transform = `translate3d(${shiftX.toFixed(2)}px, ${(shiftY + exitPull * 32).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-        portraitWrapRef.current.style.opacity = (1 - exitPull * 0.65).toFixed(3);
-      }
-
-      // 120-frame transparent RGBA vertical portrait playback (frame_0001..0120.webp)
+      // Beat-choreographed 120-frame transparent RGBA portrait playback + subtle cinematic push-in
       if (window.innerWidth >= 1024) {
-        const frameIdx = Math.round(p * (TOTAL_FRAMES - 1));
+        const frameP = mapScrollToFrameProgress(p);
+        const frameIdx = Math.round(frameP * (TOTAL_FRAMES - 1));
         const img = getBestFrame(frameIdx);
         const canvas = desktopCanvasRef.current;
         if (canvas && img) {
@@ -240,6 +287,11 @@ export function HeroAboutStage() {
               markPainted();
             }
           }
+        }
+
+        if (portraitScaleRef.current) {
+          const pushScale = 1 + smoothstep(0.0, 1.0, p) * 0.035;
+          portraitScaleRef.current.style.transform = `translate3d(0, 0, 0) scale(${pushScale.toFixed(4)})`;
         }
       }
 
@@ -265,6 +317,34 @@ export function HeroAboutStage() {
       applyWing(beat3LeftRef.current, b3, y3);
       applyWing(beat3RightRef.current, b3, y3);
 
+      // Depth-sandwich backdrop wordmarks (SHIVANSH → SYSTEMS → ENGINEER) with subtle horizontal drift
+      const w1 = 1 - smoothstep(0.19, 0.34, p);
+      const w2 = smoothstep(0.24, 0.38, p) * (1 - smoothstep(0.58, 0.72, p));
+      const w3 = smoothstep(0.62, 0.76, p) * (1 - smoothstep(0.94, 1.0, p) * 0.45);
+
+      if (word1Ref.current) {
+        const x = -12 + p * 120;
+        word1Ref.current.style.opacity = w1.toFixed(3);
+        word1Ref.current.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+      }
+      if (word2Ref.current) {
+        const local = clamp((p - 0.24) / 0.48, 0, 1);
+        const x = 34 - local * 60;
+        word2Ref.current.style.opacity = w2.toFixed(3);
+        word2Ref.current.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+      }
+      if (word3Ref.current) {
+        const local = clamp((p - 0.62) / 0.38, 0, 1);
+        const x = -32 + local * 54;
+        word3Ref.current.style.opacity = w3.toFixed(3);
+        word3Ref.current.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+      }
+
+      // Silhouette-aware studio backlight hue shift strictly behind shoulders (Dark Mode)
+      if (glow1Ref.current) glow1Ref.current.style.opacity = (w1 * 0.92).toFixed(3);
+      if (glow2Ref.current) glow2Ref.current.style.opacity = (w2 * 0.92).toFixed(3);
+      if (glow3Ref.current) glow3Ref.current.style.opacity = (w3 * 0.92).toFixed(3);
+
       const nextBeat: 1 | 2 | 3 = p < 0.30 ? 1 : p < 0.68 ? 2 : 3;
       if (nextBeat !== lastBeat) {
         lastBeat = nextBeat;
@@ -280,8 +360,6 @@ export function HeroAboutStage() {
     currentProgressRef.current = targetProgressRef.current;
 
     window.addEventListener('resize', handleResize, { passive: true });
-    window.addEventListener('mousemove', onPointerMove, { passive: true });
-    document.addEventListener('mouseleave', onPointerLeave);
     if (loopsActive) {
       rafId = requestAnimationFrame(tick);
     }
@@ -291,8 +369,6 @@ export function HeroAboutStage() {
       unsubDesktop();
       unsubMobile();
       window.removeEventListener('resize', handleResize);
-      window.removeEventListener('mousemove', onPointerMove);
-      document.removeEventListener('mouseleave', onPointerLeave);
     };
   }, [reducedMotion, loopsActive, desktopScrollProgress, mobileScrollProgress, getBestFrame]);
 
@@ -368,6 +444,52 @@ export function HeroAboutStage() {
           {/* Interactive Magnetic Dot-Field Canvas */}
           <div className="pointer-events-none absolute inset-0 z-[1]" aria-hidden="true">
             <SettlingGridCanvas />
+          </div>
+
+          {/* Depth-Sandwich Editorial Wordmark (Strictly BEHIND portrait, above dot-field) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[46%] -translate-y-1/2 z-[2] flex items-center justify-center overflow-hidden"
+          >
+            <div className="relative flex items-center justify-center w-full h-[clamp(7rem,18vw,17rem)]">
+              <span
+                ref={word1Ref}
+                style={{
+                  ...BACKDROP_WORD_STYLE,
+                  opacity: 1,
+                  transform: 'translate3d(-12px, 0, 0)',
+                }}
+                className="font-display font-bold uppercase leading-none tracking-[-0.045em] whitespace-nowrap select-none text-[clamp(6.5rem,17.2vw,16.5rem)] will-change-transform"
+              >
+                SHIVANSH
+              </span>
+              {!reducedMotion && (
+                <>
+                  <span
+                    ref={word2Ref}
+                    style={{
+                      ...BACKDROP_WORD_STYLE,
+                      opacity: 0,
+                      transform: 'translate3d(34px, 0, 0)',
+                    }}
+                    className="absolute font-display font-bold uppercase leading-none tracking-[-0.045em] whitespace-nowrap select-none text-[clamp(6.5rem,17.2vw,16.5rem)] will-change-transform"
+                  >
+                    SYSTEMS
+                  </span>
+                  <span
+                    ref={word3Ref}
+                    style={{
+                      ...BACKDROP_WORD_STYLE,
+                      opacity: 0,
+                      transform: 'translate3d(-32px, 0, 0)',
+                    }}
+                    className="absolute font-display font-bold uppercase leading-none tracking-[-0.045em] whitespace-nowrap select-none text-[clamp(6.5rem,17.2vw,16.5rem)] will-change-transform"
+                  >
+                    ENGINEER
+                  </span>
+                </>
+              )}
+            </div>
           </div>
 
           {/* Dedicated 3-Column Editorial Stage — zero overlap, seamless floating cutout */}
@@ -479,41 +601,74 @@ export function HeroAboutStage() {
 
             {/* CENTER — Seamless Floating 120-Frame Transparent RGBA Portrait (720x1280) */}
             <div className="relative flex items-end justify-center h-full">
-              {/* Soft ambient cyan/violet depth aura strictly behind the cutout */}
+              {/* Silhouette-aware studio backlight behind upper torso/shoulders only (Dark Mode) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-8 top-16 rounded-full blur-3xl opacity-35 dark:opacity-55"
-                style={{
-                  background:
-                    'radial-gradient(ellipse at center, rgba(56, 189, 248, 0.18) 0%, rgba(139, 92, 246, 0.12) 48%, transparent 74%)',
-                }}
-              />
-
-              <div
-                ref={portraitWrapRef}
-                className="relative h-[min(86svh,800px)] aspect-[9/16] max-w-full will-change-transform"
-                style={{
-                  maskImage: 'linear-gradient(to bottom, black 84%, transparent 100%)',
-                  WebkitMaskImage: 'linear-gradient(to bottom, black 84%, transparent 100%)',
-                }}
+                className="pointer-events-none absolute inset-x-[-22%] top-[30%] bottom-[16%] hidden dark:block blur-3xl"
               >
-                <img
-                  src={frameZeroUrl}
-                  alt={siteConfig.name}
-                  fetchPriority="high"
-                  decoding="async"
-                  className="w-full h-full object-contain object-bottom select-none"
-                  draggable={false}
-                  style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
+                <div
+                  ref={glow1Ref}
+                  className="absolute inset-0 will-change-[opacity]"
+                  style={{
+                    opacity: 0.92,
+                    background:
+                      'radial-gradient(ellipse 68% 58% at 50% 56%, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0.08) 44%, transparent 72%)',
+                  }}
                 />
                 {!reducedMotion && (
-                  <canvas
-                    ref={desktopCanvasRef}
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full"
-                    style={{ opacity: canvasPainted ? 1 : 0 }}
-                  />
+                  <>
+                    <div
+                      ref={glow2Ref}
+                      className="absolute inset-0 will-change-[opacity]"
+                      style={{
+                        opacity: 0,
+                        background:
+                          'radial-gradient(ellipse 68% 58% at 50% 56%, rgba(34, 211, 238, 0.22) 0%, rgba(34, 211, 238, 0.07) 44%, transparent 72%)',
+                      }}
+                    />
+                    <div
+                      ref={glow3Ref}
+                      className="absolute inset-0 will-change-[opacity]"
+                      style={{
+                        opacity: 0,
+                        background:
+                          'radial-gradient(ellipse 68% 58% at 50% 56%, rgba(139, 92, 246, 0.26) 0%, rgba(139, 92, 246, 0.09) 44%, transparent 72%)',
+                      }}
+                    />
+                  </>
                 )}
+              </div>
+
+              <div
+                className="relative z-10 h-[min(86svh,800px)] aspect-[9/16] max-w-full overflow-hidden"
+                style={PORTRAIT_MASK_STYLE}
+              >
+                <div
+                  ref={portraitScaleRef}
+                  className="relative w-full h-full will-change-transform"
+                  style={{
+                    transformOrigin: 'center 32%',
+                    transform: 'translate3d(0, 0, 0) scale(1)',
+                  }}
+                >
+                  <img
+                    src={frameZeroUrl}
+                    alt={siteConfig.name}
+                    fetchPriority="high"
+                    decoding="async"
+                    className={`w-full h-full object-contain object-bottom translate-y-[3.5%] select-none ${PORTRAIT_COLOR_SHADOW_CLASS}`}
+                    draggable={false}
+                    style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
+                  />
+                  {!reducedMotion && (
+                    <canvas
+                      ref={desktopCanvasRef}
+                      aria-hidden="true"
+                      className={`absolute inset-0 w-full h-full ${PORTRAIT_COLOR_SHADOW_CLASS}`}
+                      style={{ opacity: canvasPainted ? 1 : 0 }}
+                    />
+                  )}
+                </div>
               </div>
             </div>
 
@@ -699,30 +854,45 @@ export function HeroAboutStage() {
             </div>
           </div>
 
-          <div
-            className="relative z-10 mx-auto w-full max-w-[300px] sm:max-w-[340px] aspect-[9/16] shrink-0"
-            style={{
-              maskImage: 'linear-gradient(to bottom, black 84%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, black 84%, transparent 100%)',
-            }}
-          >
-            <img
-              src={frameZeroUrl}
-              alt={siteConfig.name}
-              fetchPriority="high"
-              decoding="async"
-              className="w-full h-full object-contain object-bottom select-none"
-              draggable={false}
-              style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
+          <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[340px]">
+            {/* Subtle mobile depth wordmark & shoulder backlight */}
+            <span
+              aria-hidden="true"
+              style={BACKDROP_WORD_STYLE}
+              className="pointer-events-none absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 z-0 font-display font-bold uppercase leading-none tracking-[-0.045em] whitespace-nowrap select-none text-[clamp(4.4rem,22vw,7.5rem)]"
+            >
+              SHIVANSH
+            </span>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-[-14%] top-[32%] bottom-[18%] z-0 hidden dark:block blur-2xl"
+              style={{
+                background:
+                  'radial-gradient(ellipse 68% 58% at 50% 56%, rgba(56, 189, 248, 0.22) 0%, rgba(56, 189, 248, 0.06) 46%, transparent 74%)',
+              }}
             />
-            {!reducedMotion && (
-              <canvas
-                ref={mobileCanvasRef}
-                className="absolute inset-0 w-full h-full"
-                style={{ opacity: canvasPainted ? 1 : 0 }}
-                aria-hidden="true"
+            <div
+              className="relative z-10 w-full aspect-[9/16] shrink-0 overflow-hidden"
+              style={PORTRAIT_MASK_STYLE}
+            >
+              <img
+                src={frameZeroUrl}
+                alt={siteConfig.name}
+                fetchPriority="high"
+                decoding="async"
+                className={`w-full h-full object-contain object-bottom translate-y-[3.5%] select-none ${PORTRAIT_COLOR_SHADOW_CLASS}`}
+                draggable={false}
+                style={{ opacity: reducedMotion || !canvasPainted ? 1 : 0 }}
               />
-            )}
+              {!reducedMotion && (
+                <canvas
+                  ref={mobileCanvasRef}
+                  className={`absolute inset-0 w-full h-full ${PORTRAIT_COLOR_SHADOW_CLASS}`}
+                  style={{ opacity: canvasPainted ? 1 : 0 }}
+                  aria-hidden="true"
+                />
+              )}
+            </div>
           </div>
 
           <p className="relative z-10 text-sm text-ink-secondary leading-relaxed max-w-[46ch] mx-auto">
